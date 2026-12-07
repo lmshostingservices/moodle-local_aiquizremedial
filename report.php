@@ -68,14 +68,14 @@ if ($action === 'retry' || $action === 'retryall') {
     $jobids = $action === 'retry' ? [required_param('jobid', PARAM_INT)] : $q->failed_jobids();
     $done = 0;
     foreach ($jobids as $jobid) {
-        $job = $DB->get_record('local_aiqr_job', ['id' => $jobid, 'status' => 'failed']);
+        $job = $DB->get_record('local_aiquizremedial_job', ['id' => $jobid, 'status' => 'failed']);
         if (!$job || empty($job->questionid)) {
             continue;
         }
         if (!has_capability('local/aiquizremedial:manage', context_course::instance($job->courseid))) {
             continue;
         }
-        $DB->update_record('local_aiqr_job', (object) [
+        $DB->update_record('local_aiquizremedial_job', (object) [
             'id' => $job->id, 'status' => 'queued', 'retries' => 0, 'errormsg' => null, 'timemodified' => time(),
         ]);
         $done++;
@@ -91,12 +91,12 @@ if ($action === 'retry' || $action === 'retryall') {
 // Version 1.4.1: put an image that failed or was rejected back in the queue (no extra charge).
 if ($action === 'retryimage') {
     require_sesskey();
-    $module = $DB->get_record('local_aiqr_module', ['id' => required_param('moduleid', PARAM_INT)], '*', MUST_EXIST);
-    $job = $DB->get_record('local_aiqr_job', ['id' => $module->jobid], '*', MUST_EXIST);
+    $module = $DB->get_record('local_aiquizremedial_module', ['id' => required_param('moduleid', PARAM_INT)], '*', MUST_EXIST);
+    $job = $DB->get_record('local_aiquizremedial_job', ['id' => $module->jobid], '*', MUST_EXIST);
     require_capability('local/aiquizremedial:manage', context_course::instance($job->courseid));
     if (empty($module->explain_image_url)) {
         $DB->update_record(
-            'local_aiqr_module',
+            'local_aiquizremedial_module',
             (object) ['id' => $module->id, 'image_status' => 'retry',
             'image_attempts' => 0,
             'image_nextattempt' => 0,

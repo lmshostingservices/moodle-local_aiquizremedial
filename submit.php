@@ -33,8 +33,8 @@ global $DB, $USER, $OUTPUT, $PAGE;
 // Require login before any DB access.
 require_login();
 
-$module = $DB->get_record('local_aiqr_module', ['id' => $moduleid], '*', MUST_EXIST);
-$job    = $DB->get_record('local_aiqr_job', ['id' => $module->jobid], '*', MUST_EXIST);
+$module = $DB->get_record('local_aiquizremedial_module', ['id' => $moduleid], '*', MUST_EXIST);
+$job    = $DB->get_record('local_aiquizremedial_job', ['id' => $module->jobid], '*', MUST_EXIST);
 
 require_login($job->courseid);
 
@@ -44,7 +44,7 @@ if ((int) $job->userid !== (int) $USER->id && !has_capability('local/aiquizremed
     throw new required_capability_exception($context, 'local/aiquizremedial:viewown', 'nopermissions', '');
 }
 
-$completion = $DB->get_record('local_aiqr_completion', ['moduleid' => $moduleid, 'userid' => $USER->id]);
+$completion = $DB->get_record('local_aiquizremedial_compl', ['moduleid' => $moduleid, 'userid' => $USER->id]);
 if (!$completion) {
     $completion = (object) [
         'moduleid'       => $moduleid,
@@ -55,7 +55,7 @@ if (!$completion) {
         'timecreated'    => time(),
         'timemodified'   => time(),
     ];
-    $completion->id = $DB->insert_record('local_aiqr_completion', $completion);
+    $completion->id = $DB->insert_record('local_aiquizremedial_compl', $completion);
 }
 
 $check    = json_decode($module->check_question_json, true);
@@ -75,7 +75,7 @@ if ($iscorrect || $completion->attempts_count >= 2) {
     $completion->completed_at = time();
 }
 
-$DB->update_record('local_aiqr_completion', $completion);
+$DB->update_record('local_aiquizremedial_compl', $completion);
 
 // Build the activity URL so we can offer a "Back to Quiz / Activity" button on the result page.
 $activityurl = null;

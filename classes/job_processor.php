@@ -93,13 +93,13 @@ class job_processor {
         $cutoff = time() - self::STALE_AFTER;
 
         $n = $DB->count_records_select(
-            'local_aiqr_job',
+            'local_aiquizremedial_job',
             "status = 'processing' AND questionid IS NULL AND timemodified < :cutoff",
             ['cutoff' => $cutoff]
         );
         if ($n) {
             $DB->execute(
-                "UPDATE {local_aiqr_job} SET status = 'pending', timemodified = :now
+                "UPDATE {local_aiquizremedial_job} SET status = 'pending', timemodified = :now
                            WHERE status = 'processing' AND questionid IS NULL AND timemodified < :cutoff",
                 ['now' => time(), 'cutoff' => $cutoff]
             );
@@ -107,7 +107,7 @@ class job_processor {
         }
 
         $stuck = $DB->get_records_select(
-            'local_aiqr_job',
+            'local_aiquizremedial_job',
             "status = 'processing' AND questionid IS NOT NULL AND timemodified < :cutoff",
             ['cutoff' => $cutoff],
             '',
@@ -115,7 +115,7 @@ class job_processor {
         );
         foreach ($stuck as $job) {
             $retries = (int) $job->retries + 1;
-            $DB->update_record('local_aiqr_job', (object) [
+            $DB->update_record('local_aiquizremedial_job', (object) [
                 'id'           => $job->id,
                 'status'       => $retries >= helper::MAX_RETRIES ? 'failed' : 'queued',
                 'retries'      => $retries,
@@ -135,7 +135,7 @@ class job_processor {
     public function requeue_failed(): void {
         global $DB;
         $jobs = $DB->get_records_select(
-            'local_aiqr_job',
+            'local_aiquizremedial_job',
             "status = 'failed' AND questionid IS NOT NULL AND retries < :max",
             ['max' => helper::MAX_RETRIES],
             'timemodified ASC',
@@ -149,7 +149,7 @@ class job_processor {
             if ((int) $job->timemodified > time() - $wait) {
                 continue;
             }
-            $DB->set_field('local_aiqr_job', 'status', 'queued', ['id' => $job->id]);
+            $DB->set_field('local_aiquizremedial_job', 'status', 'queued', ['id' => $job->id]);
             $n++;
         }
         if ($n) {
@@ -166,7 +166,7 @@ class job_processor {
     public function expand_pending(int $limit = 50): int {
         global $DB;
         $umbrellas = $DB->get_records_select(
-            'local_aiqr_job',
+            'local_aiquizremedial_job',
             "status = 'pending' AND questionid IS NULL",
             [],
             'timecreated ASC',
@@ -178,8 +178,8 @@ class job_processor {
         $queued = 0;
         foreach ($umbrellas as $job) {
             try {
-                $DB->set_field('local_aiqr_job', 'status', 'processing', ['id' => $job->id]);
-                $DB->set_field('local_aiqr_job', 'timemodified', time(), ['id' => $job->id]);
+                $DB->set_field('local_aiquizremedial_job', 'status', 'processing', ['id' => $job->id]);
+                $DB->set_field('local_aiquizremedial_job', 'timemodified', time(), ['id' => $job->id]);
 
                 $source = ($job->sourcetype ?? 'quiz') === 'knowledgecheck' ? 'knowledgecheck' : 'quiz';
                 if (!helper::source_enabled($source)) {
@@ -198,7 +198,7 @@ class job_processor {
                     if ((int) $job->timecreated < time() - self::UMBRELLA_MAX_AGE) {
                         $this->close($job, 'failed', 'Attempt was never graded.');
                     } else {
-                        $DB->update_record('local_aiqr_job', (object) [
+                        $DB->update_record('local_aiquizremedial_job', (object) [
                             'id' => $job->id, 'status' => 'pending', 'timemodified' => time(),
                         ]);
                     }
@@ -224,7 +224,7 @@ class job_processor {
      */
     protected function close(\stdClass $job, string $status, ?string $error): void {
         global $DB;
-        $DB->update_record('local_aiqr_job', (object) [
+        $DB->update_record('local_aiquizremedial_job', (object) [
             'id'           => $job->id,
             'status'       => $status,
             'errormsg'     => $error === null ? null : substr($error, 0, 1000),
@@ -383,7 +383,7 @@ class job_processor {
     protected function queue_question(\stdClass $umbrella, int $questionid, ?int $quizid, ?int $kcid, string $sourcetype): bool {
         global $DB;
         if (
-            $DB->record_exists('local_aiqr_job', [
+            $DB->record_exists('local_aiquizremedial_job', [
             'attemptid'  => $umbrella->attemptid,
             'questionid' => $questionid,
             'sourcetype' => $sourcetype,
@@ -397,9 +397,9 @@ class job_processor {
         // question gets a fresh module.
         $outstanding = $DB->record_exists_sql(
             "SELECT 1
-               FROM {local_aiqr_job} j
-          LEFT JOIN {local_aiqr_module} m ON m.jobid = j.id
-          LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+               FROM {local_aiquizremedial_job} j
+          LEFT JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
+          LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
               WHERE j.userid = :userid AND j.questionid = :questionid AND j.sourcetype = :sourcetype
                 AND (j.status IN ('queued', 'processing')
                      OR (j.status = 'failed' AND j.retries < :maxretries)
@@ -410,7 +410,7 @@ class job_processor {
         if ($outstanding) {
             return false;
         }
-        $DB->insert_record('local_aiqr_job', (object) [
+        $DB->insert_record('local_aiquizremedial_job', (object) [
             'userid'       => $umbrella->userid,
             'courseid'     => $umbrella->courseid,
             'quizid'       => $quizid,
@@ -438,7 +438,7 @@ class job_processor {
         global $DB;
         $start = time();
         $jobs = $DB->get_records_select(
-            'local_aiqr_job',
+            'local_aiquizremedial_job',
             "status = 'queued' AND questionid IS NOT NULL",
             [],
             'timecreated ASC, id ASC',
@@ -469,14 +469,14 @@ class job_processor {
     public function generate_one(\stdClass $job): bool {
         global $DB;
 
-        $DB->update_record('local_aiqr_job', (object) [
+        $DB->update_record('local_aiquizremedial_job', (object) [
             'id' => $job->id, 'status' => 'processing', 'timemodified' => time(),
         ]);
 
         try {
             // A module may already exist (e.g. a crash after insert) — just mark ready.
-            if ($DB->record_exists('local_aiqr_module', ['jobid' => $job->id])) {
-                $DB->update_record('local_aiqr_job', (object) [
+            if ($DB->record_exists('local_aiquizremedial_module', ['jobid' => $job->id])) {
+                $DB->update_record('local_aiquizremedial_job', (object) [
                     'id' => $job->id, 'status' => 'ready', 'errormsg' => null, 'timemodified' => time(),
                 ]);
                 return true;
@@ -512,7 +512,7 @@ class job_processor {
             }
 
             $now = time();
-            $moduleid = $DB->insert_record('local_aiqr_module', (object) [
+            $moduleid = $DB->insert_record('local_aiquizremedial_module', (object) [
                 'jobid'               => $job->id,
                 'explain_text'        => $result['explain_text'],
                 'explain_audio_url'   => $result['explain_audio_url'] ?? null,
@@ -532,14 +532,14 @@ class job_processor {
             $imagefields = !empty($result['image'])
                 ? media::fields_from_result($result['image'], 1)
                 : ['image_status' => 'disabled', 'image_attempts' => 0];
-            $DB->update_record('local_aiqr_module', (object) (['id' => $moduleid] + $imagefields));
+            $DB->update_record('local_aiquizremedial_module', (object) (['id' => $moduleid] + $imagefields));
             if (!empty($result['image']) && empty($result['image']['ok'])) {
                 $this->log('  [AIQR-IMAGE] Module ' . $moduleid . ': image ' . $imagefields['image_status'] . ' — '
                     . $imagefields['image_error'] . ' (text kept).');
             }
 
-            if (!$DB->record_exists('local_aiqr_completion', ['moduleid' => $moduleid, 'userid' => $job->userid])) {
-                $DB->insert_record('local_aiqr_completion', (object) [
+            if (!$DB->record_exists('local_aiquizremedial_compl', ['moduleid' => $moduleid, 'userid' => $job->userid])) {
+                $DB->insert_record('local_aiquizremedial_compl', (object) [
                     'moduleid'       => $moduleid,
                     'userid'         => $job->userid,
                     'state'          => 'notstarted',
@@ -550,7 +550,7 @@ class job_processor {
                 ]);
             }
 
-            $DB->update_record('local_aiqr_job', (object) [
+            $DB->update_record('local_aiquizremedial_job', (object) [
                 'id' => $job->id, 'status' => 'ready', 'errormsg' => null, 'timemodified' => time(),
             ]);
             $this->log('  [AIQR] Module ' . $moduleid . ' created for job ' . $job->id . ' (question ' . $job->questionid
@@ -558,7 +558,7 @@ class job_processor {
             return true;
         } catch (\Throwable $e) {
             $retries = (int) ($job->retries ?? 0) + 1;
-            $DB->update_record('local_aiqr_job', (object) [
+            $DB->update_record('local_aiquizremedial_job', (object) [
                 'id'           => $job->id,
                 'status'       => 'failed',
                 'retries'      => $retries,
@@ -658,7 +658,7 @@ class job_processor {
             foreach ($wrong as $qid) {
                 if (
                     !$DB->record_exists(
-                        'local_aiqr_job',
+                        'local_aiquizremedial_job',
                         ['attemptid' => $attempt->id, 'questionid' => $qid, 'sourcetype' => 'quiz']
                     )
                 ) {
@@ -676,15 +676,15 @@ class job_processor {
                 continue;
             }
             $umbrella = $DB->get_record(
-                'local_aiqr_job',
+                'local_aiquizremedial_job',
                 ['attemptid' => $attempt->id, 'questionid' => null, 'sourcetype' => 'quiz']
             );
             if ($umbrella) {
-                $DB->update_record('local_aiqr_job', (object) [
+                $DB->update_record('local_aiquizremedial_job', (object) [
                     'id' => $umbrella->id, 'status' => 'pending', 'timemodified' => time(),
                 ]);
             } else {
-                $DB->insert_record('local_aiqr_job', (object) [
+                $DB->insert_record('local_aiquizremedial_job', (object) [
                     'userid' => $attempt->userid, 'courseid' => $attempt->courseid, 'quizid' => $attempt->quiz,
                     'kcid' => null, 'attemptid' => $attempt->id, 'questionid' => null, 'sourcetype' => 'quiz',
                     'status' => 'pending', 'errormsg' => null, 'retries' => 0,

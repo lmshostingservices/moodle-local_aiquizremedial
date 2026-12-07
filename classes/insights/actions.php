@@ -80,9 +80,9 @@ class actions {
             $key = self::key($c);
             $fired[$key] = true;
             $evidence = json_encode($c['evidence'], JSON_UNESCAPED_UNICODE);
-            $existing = $DB->get_record('local_aiqr_action', ['dedupekey' => $key]);
+            $existing = $DB->get_record('local_aiquizremedial_action', ['dedupekey' => $key]);
             if (!$existing) {
-                $id = $DB->insert_record('local_aiqr_action', (object) [
+                $id = $DB->insert_record('local_aiquizremedial_action', (object) [
                     'ruleid' => $c['ruleid'], 'dedupekey' => $key, 'severity' => $c['severity'], 'status' => 'open',
                     'courseid' => $c['courseid'], 'categoryid' => (int) $DB->get_field(
                         'course',
@@ -97,7 +97,7 @@ class actions {
                 self::log_change($id, 0, null, 'open', null, $evidence);
                 $counts['created']++;
                 if (in_array($c['ruleid'], self::URGENT, true)) {
-                    self::notify_urgent($DB->get_record('local_aiqr_action', ['id' => $id]));
+                    self::notify_urgent($DB->get_record('local_aiquizremedial_action', ['id' => $id]));
                 }
                 continue;
             }
@@ -143,7 +143,7 @@ class actions {
             } else {
                 $counts['updated']++;
             }
-            $DB->update_record('local_aiqr_action', $update);
+            $DB->update_record('local_aiquizremedial_action', $update);
         }
 
         // Live actions whose condition no longer holds: auto-resolve after two clean runs, but
@@ -154,21 +154,21 @@ class actions {
             $select .= ' AND courseid = :courseid';
             $params['courseid'] = $courseid;
         }
-        foreach ($DB->get_records_select('local_aiqr_action', $select, $params) as $a) {
+        foreach ($DB->get_records_select('local_aiquizremedial_action', $select, $params) as $a) {
             if (isset($fired[$a->dedupekey])) {
                 continue;
             }
             $misses = (int) $a->misses + 1;
             if ($misses >= 2 && $a->status === 'open') {
-                $DB->update_record('local_aiqr_action', (object) ['id' => $a->id, 'status' => 'resolved', 'misses' => $misses,
-                    'timeresolved' => $now, 'timemodified' => $now]);
+                $DB->update_record('local_aiquizremedial_action', (object) ['id' => $a->id, 'status' => 'resolved',
+                    'misses' => $misses, 'timeresolved' => $now, 'timemodified' => $now]);
                 self::log_change($a->id, 0, 'open', 'resolved', 'autoresolved', $a->evidence);
                 $counts['resolved']++;
             } else {
-                $DB->set_field('local_aiqr_action', 'misses', $misses, ['id' => $a->id]);
+                $DB->set_field('local_aiquizremedial_action', 'misses', $misses, ['id' => $a->id]);
                 if ($a->status === 'snoozed' && (int) $a->snoozeuntil <= $now) {
-                    $DB->update_record('local_aiqr_action', (object) ['id' => $a->id, 'status' => 'open', 'snoozeuntil' => 0,
-                        'timemodified' => $now]);
+                    $DB->update_record('local_aiquizremedial_action', (object) ['id' => $a->id, 'status' => 'open',
+                        'snoozeuntil' => 0, 'timemodified' => $now]);
                     self::log_change($a->id, 0, 'snoozed', 'open', 'reopen:snoozeended', null);
                 }
             }
@@ -187,7 +187,7 @@ class actions {
      */
     public function measure_impact(): void {
         global $DB;
-        $done = $DB->get_records_select('local_aiqr_action', "status = 'done' AND impact IS NULL AND timeresolved > 0");
+        $done = $DB->get_records_select('local_aiquizremedial_action', "status = 'done' AND impact IS NULL AND timeresolved > 0");
         foreach ($done as $a) {
             $baseline = json_decode((string) $a->baseline, true) ?: [];
             if (!isset($baseline['value'])) {
@@ -219,7 +219,7 @@ class actions {
             } else {
                 self::log_change($a->id, 0, 'done', 'done', 'impact:' . $impact['verdict'], json_encode($impact));
             }
-            $DB->update_record('local_aiqr_action', $update);
+            $DB->update_record('local_aiquizremedial_action', $update);
         }
     }
 
@@ -238,9 +238,9 @@ class actions {
         if ($a->ruleid === 'R8') {
             $row = $DB->get_record_sql(
                 "SELECT COUNT(m.id) AS n, SUM(CASE WHEN c.state = 'complete' THEN 1 ELSE 0 END) AS done
-                   FROM {local_aiqr_module} m
-                   JOIN {local_aiqr_job} j ON j.id = m.jobid
-              LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+                   FROM {local_aiquizremedial_module} m
+                   JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
+              LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
                   WHERE j.courseid = :c AND m.timecreated >= :from",
                 ['c' => $a->courseid, 'from' => $from]
             );
@@ -258,7 +258,7 @@ class actions {
         }
         $row = $DB->get_record_sql(
             "SELECT COUNT(1) AS n, SUM(r.fraction) AS s
-               FROM {local_aiqr_resp} r
+               FROM {local_aiquizremedial_resp} r
               WHERE r.courseid = :c AND r.sourcetype = :s AND r.activityid = :a AND r.qbeid = :q
                 AND r.isfirst = 1 AND r.timefinished >= :from {$groupsql}",
             $params
@@ -308,7 +308,7 @@ class actions {
             $update->timeresolved = 0;
             $update->snoozeuntil = 0;
         }
-        $DB->update_record('local_aiqr_action', $update);
+        $DB->update_record('local_aiquizremedial_action', $update);
         $note = $comment;
         if ($to === 'dismissed') {
             $note = 'reason:' . $reason . ($comment ? ' — ' . $comment : '');
@@ -327,7 +327,10 @@ class actions {
      */
     public static function assign(\stdClass $a, int $assigneeid, int $userid): void {
         global $DB;
-        $DB->update_record('local_aiqr_action', (object) ['id' => $a->id, 'assigneeid' => $assigneeid, 'timemodified' => time()]);
+        $DB->update_record(
+            'local_aiquizremedial_action',
+            (object) ['id' => $a->id, 'assigneeid' => $assigneeid, 'timemodified' => time()]
+        );
         self::log_change($a->id, $userid, $a->status, $a->status, 'assigned:' . $assigneeid, null);
     }
 
@@ -361,7 +364,7 @@ class actions {
         ?string $evidence
     ): void {
         global $DB;
-        $DB->insert_record('local_aiqr_action_log', (object) [
+        $DB->insert_record('local_aiquizremedial_actlog', (object) [
             'actionid' => $actionid, 'userid' => $userid, 'fromstatus' => $from, 'tostatus' => $to,
             'comment' => $comment, 'evidence' => $evidence, 'timecreated' => time(),
         ]);
@@ -437,7 +440,7 @@ class actions {
                 debugging('local_aiquizremedial urgent message failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
         }
-        $DB->set_field('local_aiqr_action', 'notified', 1, ['id' => $a->id]);
+        $DB->set_field('local_aiquizremedial_action', 'notified', 1, ['id' => $a->id]);
     }
 
     /**
@@ -449,7 +452,7 @@ class actions {
     public function send_digest(int $since): int {
         global $DB;
         $actions = $DB->get_records_select(
-            'local_aiqr_action',
+            'local_aiquizremedial_action',
             "(status IN ('open', 'acknowledged', 'inprogress')) OR (impact IS NOT NULL AND timemodified > :since)",
             ['since' => $since]
         );

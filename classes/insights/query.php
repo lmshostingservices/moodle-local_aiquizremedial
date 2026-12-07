@@ -22,7 +22,7 @@ use local_aiquizremedial\report\report_query;
  * Live aggregates for the Insights page (v1.5.0).
  *
  * Everything that depends on the learner filters (cohort, group, teacher, dates, search) is
- * aggregated live from local_aiqr_resp, so the numbers always match the filters. Figures that
+ * aggregated live from local_aiquizremedial_resp, so the numbers always match the filters. Figures that
  * need the whole class (discrimination, top/bottom-third answer split) come from the nightly
  * statistics tables and are hidden from viewers restricted to their own groups.
  *
@@ -361,7 +361,7 @@ class query {
         $live = $this->actions(['live' => true]);
         foreach ($top as $k => $row) {
             [$c, $s, $a, $b] = explode(':', $k);
-            $stats = $DB->get_record('local_aiqr_qstats', ['courseid' => $c, 'sourcetype' => $s, 'activityid' => $a,
+            $stats = $DB->get_record('local_aiquizremedial_qstats', ['courseid' => $c, 'sourcetype' => $s, 'activityid' => $a,
                 'qbeid' => $b]);
             $row->stats = $stats ?: null;
             $row->spark = $stats ? (json_decode((string) $stats->spark, true) ?: []) : [];
@@ -561,7 +561,7 @@ class query {
         $rows = $DB->get_records_sql(
             "SELECT r.id, r.courseid, r.sourcetype, r.activityid, r.qbeid, r.questionid, r.slot, r.n, r.ndisc,
                     r.facility, r.discrimination
-               FROM {local_aiqr_qstats} r
+               FROM {local_aiquizremedial_qstats} r
                JOIN {course} co ON co.id = r.courseid
                JOIN {course_categories} cc ON cc.id = co.category
               WHERE $where AND r.sourcetype = 'quiz' AND r.discrimination IS NOT NULL AND r.ndisc >= 10
@@ -712,7 +712,7 @@ class query {
             [$asql, $aparams] = $DB->get_in_or_equal($attemptids ?: [-1], SQL_PARAMS_NAMED, 'ra');
             $origin = [];
             $rs = $DB->get_recordset_select(
-                'local_aiqr_resp',
+                'local_aiquizremedial_resp',
                 "attemptid $asql",
                 $aparams,
                 '',
@@ -732,7 +732,7 @@ class query {
             [$usql, $uparams] = $DB->get_in_or_equal(array_keys($users), SQL_PARAMS_NAMED, 'ru');
             $later = [];
             $rs = $DB->get_recordset_select(
-                'local_aiqr_resp',
+                'local_aiquizremedial_resp',
                 "userid $usql",
                 $uparams,
                 'attemptno ASC',
@@ -802,7 +802,7 @@ class query {
         }
         $rows = $DB->get_records_sql(
             "SELECT r.*
-               FROM {local_aiqr_action} r
+               FROM {local_aiquizremedial_action} r
                JOIN {course} co ON co.id = r.courseid
                JOIN {course_categories} cc ON cc.id = co.category
               WHERE $where
@@ -854,7 +854,7 @@ class query {
         if (!$this->can_see_course($c)) {
             return null;
         }
-        $stats = $DB->get_record('local_aiqr_qstats', ['courseid' => $c, 'sourcetype' => $s, 'activityid' => (int) $a,
+        $stats = $DB->get_record('local_aiquizremedial_qstats', ['courseid' => $c, 'sourcetype' => $s, 'activityid' => (int) $a,
             'qbeid' => (int) $b]);
         $live = $this->questions()[$qkey] ?? null;
         if (!$stats && !$live) {
@@ -884,7 +884,7 @@ class query {
         );
         $options = [];
         if ($stats) {
-            foreach ($DB->get_records('local_aiqr_optstats', ['qstatsid' => $stats->id], 'sortorder ASC') as $o) {
+            foreach ($DB->get_records('local_aiquizremedial_ostats', ['qstatsid' => $stats->id], 'sortorder ASC') as $o) {
                 $options[$o->answerkey] = (object) ['label' => $o->label, 'iscorrect' => (int) $o->iscorrect,
                     'n' => 0, 'ratetop' => $o->ratetop, 'ratebottom' => $o->ratebottom];
             }
@@ -913,8 +913,8 @@ class query {
         [$qin, $qinp] = $DB->get_in_or_equal($qids ?: [-1], SQL_PARAMS_NAMED, 'mq');
         $lessons = $DB->get_records_sql(
             "SELECT m.id, m.lesson_json
-               FROM {local_aiqr_module} m
-               JOIN {local_aiqr_job} j ON j.id = m.jobid
+               FROM {local_aiquizremedial_module} m
+               JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
               WHERE j.courseid = :c AND j.sourcetype = :s AND $jobsql AND j.questionid $qin AND m.lesson_json IS NOT NULL
            ORDER BY m.id DESC",
             ['c' => $c, 's' => $s, 'a' => (int) $a] + $qinp,

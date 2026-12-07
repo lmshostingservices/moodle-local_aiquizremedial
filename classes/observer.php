@@ -58,7 +58,7 @@ class observer {
         // quiz_attempts and aiknowledgecheck_attempts are separate tables with independent
         // auto-increment sequences, so their IDs regularly collide.
         if (
-            $DB->record_exists('local_aiqr_job', [
+            $DB->record_exists('local_aiquizremedial_job', [
             'attemptid'  => $attemptid,
             'questionid' => null,
             'sourcetype' => 'quiz',
@@ -82,6 +82,6 @@ class observer {
             'timemodified' => time(),
         ];
 
-        $DB->insert_record('local_aiqr_job', $record);
+        $DB->insert_record('local_aiquizremedial_job', $record);
     }
 }

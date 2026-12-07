@@ -213,8 +213,8 @@ class before_footer {
         }
         $count = (int) $DB->count_records_sql(
             "SELECT COUNT(m.id)
-               FROM {local_aiqr_module} m
-               JOIN {local_aiqr_job} j ON j.id = m.jobid
+               FROM {local_aiquizremedial_module} m
+               JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
               WHERE $where AND j.status = 'ready'",
             ['id' => $id]
         );

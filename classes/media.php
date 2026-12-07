@@ -25,7 +25,7 @@ namespace local_aiquizremedial;
  * so images inside the question are sent as their alt-text descriptions and questions whose
  * images have no description are flagged rather than guessed at.
  *
- * Image states stored on local_aiqr_module.image_status:
+ * Image states stored on local_aiquizremedial_module.image_status:
  *   ready     image stored in explain_image_url
  *   retry     a retryable failure (timeout, 5xx, 429, malformed response) — backfill retries
  *             with back-off up to MAX_ATTEMPTS
@@ -207,8 +207,8 @@ class media {
         }
         $sql = "SELECT m.id, m.explain_text, m.question_json, m.image_attempts, m.image_status,
                        j.id AS jobid, j.sourcetype, j.attemptid, j.questionid
-                  FROM {local_aiqr_module} m
-                  JOIN {local_aiqr_job} j ON j.id = m.jobid
+                  FROM {local_aiquizremedial_module} m
+                  JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
                  WHERE m.explain_image_url IS NULL
                    AND m.explain_text IS NOT NULL
                    AND j.status = 'ready'
@@ -230,7 +230,7 @@ class media {
                 ]);
                 if ($snapshot) {
                     $DB->set_field(
-                        'local_aiqr_module',
+                        'local_aiquizremedial_module',
                         'question_json',
                         json_encode($snapshot, JSON_UNESCAPED_UNICODE),
                         ['id' => $mod->id]
@@ -240,7 +240,7 @@ class media {
             $ai = new ai\credits_client();
             $result = $ai->generate_image((string) $mod->explain_text, $snapshot);
             $fields = self::fields_from_result($result, (int) $mod->image_attempts + 1);
-            $DB->update_record('local_aiqr_module', (object) (['id' => (int) $mod->id] + $fields));
+            $DB->update_record('local_aiquizremedial_module', (object) (['id' => (int) $mod->id] + $fields));
 
             $mode = $result['provenance']['promptMode'] ?? ($snapshot ? 'question_with_context' : 'context_only');
             if (!empty($result['ok'])) {

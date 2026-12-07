@@ -275,7 +275,8 @@ if ($download !== '' && $q->view === 'actions') {
         $rows = [];
         if ($list) {
             [$in, $params] = $DB->get_in_or_equal(array_keys($list));
-            foreach ($DB->get_records_select('local_aiqr_action_log', "actionid $in", $params, 'actionid ASC, id ASC') as $l) {
+            $logs = $DB->get_records_select('local_aiquizremedial_actlog', "actionid $in", $params, 'actionid ASC, id ASC');
+            foreach ($logs as $l) {
                 [$what, $note] = $logtext($l);
                 $a = $list[$l->actionid];
                 $rows[] = [(int) $l->actionid, $a->ruleid, presenter::action_title($a), $fmt($l->timecreated),
@@ -1048,7 +1049,7 @@ if ($q->view === 'actions') {
     $logs = [];
     if ($shown) {
         [$in, $params] = $DB->get_in_or_equal(array_keys($shown));
-        foreach ($DB->get_records_select('local_aiqr_action_log', "actionid $in", $params, 'id DESC') as $l) {
+        foreach ($DB->get_records_select('local_aiquizremedial_actlog', "actionid $in", $params, 'id DESC') as $l) {
             $logs[$l->actionid][] = $l;
         }
     }

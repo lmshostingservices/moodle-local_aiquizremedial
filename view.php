@@ -39,8 +39,8 @@ global $DB, $USER, $OUTPUT, $PAGE;
 // Require login before any DB access.
 require_login();
 
-$module = $DB->get_record('local_aiqr_module', ['id' => $moduleid], '*', MUST_EXIST);
-$job    = $DB->get_record('local_aiqr_job', ['id' => $module->jobid], '*', MUST_EXIST);
+$module = $DB->get_record('local_aiquizremedial_module', ['id' => $moduleid], '*', MUST_EXIST);
+$job    = $DB->get_record('local_aiquizremedial_job', ['id' => $module->jobid], '*', MUST_EXIST);
 
 require_login($job->courseid);
 
@@ -59,7 +59,7 @@ if ($userid > 0 && (int) $job->userid !== (int) $USER->id && has_capability('loc
 // The subject user whose completion data we should display.
 $subjectuserid = $teacherview ? (int) $userid : (int) $USER->id;
 
-$completion = $DB->get_record('local_aiqr_completion', ['moduleid' => $moduleid, 'userid' => $subjectuserid]);
+$completion = $DB->get_record('local_aiquizremedial_compl', ['moduleid' => $moduleid, 'userid' => $subjectuserid]);
 if (!$completion && !$teacherview) {
     // Only create a completion record when the student is viewing their own module.
     $completion = (object) [
@@ -72,10 +72,10 @@ if (!$completion && !$teacherview) {
         'timecreated'    => time(),
         'timemodified'   => time(),
     ];
-    $completion->id = $DB->insert_record('local_aiqr_completion', $completion);
+    $completion->id = $DB->insert_record('local_aiquizremedial_compl', $completion);
 } else if ($completion && !$teacherview && empty($completion->firstviewed)) {
     // Version 1.5.0: record the first time the learner opened the module (Insights "opened" stage).
-    $DB->set_field('local_aiqr_completion', 'firstviewed', time(), ['id' => $completion->id]);
+    $DB->set_field('local_aiquizremedial_compl', 'firstviewed', time(), ['id' => $completion->id]);
     $completion->firstviewed = time();
 }
 if (!$completion) {

@@ -2,6 +2,13 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 1.6.1 - 2026-12-07
+
+Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet). No changes to features or settings.
+
+### Changed
+- The plugin's database tables now start with the plugin name, as Moodle requires (`local_aiqr_*` became `local_aiquizremedial_*`). The upgrade renames the tables and keeps all revision modules, progress, insights and actions.
+
 ## [1.6.0] — 2026-11-26
 
 Bring your own AI. With an LMS Labs Bring your own AI licence, revision modules can be made on your site's own AI instead of LMS Labs credits.

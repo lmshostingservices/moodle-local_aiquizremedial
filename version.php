@@ -17,6 +17,10 @@
 /**
  * Version metadata for AI Quiz Remedial Learning.
  *
+ * v1.6.1: CODE-QUALITY RELEASE. Passes Moodle's plugin checks (coding style, documentation
+ *   comments, stylesheet). The plugin's database tables are renamed from local_aiqr_* to
+ *   local_aiquizremedial_* (Moodle requires the plugin name as the table prefix); the upgrade
+ *   renames them and keeps all data. version.php -> 2026120700.
  * v1.6.0: BRING YOUR OWN AI. With an LMS Labs Bring your own AI licence, each part of a revision
  *   module follows its service in AI Grader Central Config: lessons (Text), narration (Voice),
  *   pictures (Images) and translations (Text and Voice) run on the site's own AI with no credits;
@@ -332,7 +336,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_aiquizremedial';
-$plugin->version   = 2026112600;
+$plugin->version   = 2026120700;
 $plugin->requires  = 2022041900; // Moodle 4.0.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.6.0';
+$plugin->release   = '1.6.1';

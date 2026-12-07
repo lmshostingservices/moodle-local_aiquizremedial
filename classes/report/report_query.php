@@ -453,12 +453,12 @@ class report_query {
      * @return string
      */
     public static function from(): string {
-        $sql = "FROM {local_aiqr_job} j
+        $sql = "FROM {local_aiquizremedial_job} j
                 JOIN {user} u ON u.id = j.userid AND u.deleted = 0
                 JOIN {course} co ON co.id = j.courseid
                 JOIN {course_categories} cc ON cc.id = co.category
-           LEFT JOIN {local_aiqr_module} m ON m.jobid = j.id
-           LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+           LEFT JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
+           LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
            LEFT JOIN {quiz} q ON q.id = j.quizid AND j.sourcetype = 'quiz'
            LEFT JOIN {question} qq ON qq.id = j.questionid AND j.sourcetype = 'quiz'";
         if (helper::kc_installed()) {
@@ -475,7 +475,7 @@ class report_query {
      * @return string
      */
     public static function resp_from(): string {
-        $sql = "FROM {local_aiqr_resp} r
+        $sql = "FROM {local_aiquizremedial_resp} r
                 JOIN {user} u ON u.id = r.userid AND u.deleted = 0
                 JOIN {course} co ON co.id = r.courseid
                 JOIN {course_categories} cc ON cc.id = co.category

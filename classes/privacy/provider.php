@@ -45,33 +45,33 @@ class provider implements
      * @return collection
      */
     public static function get_metadata(collection $collection): collection {
-        $collection->add_database_table('local_aiqr_job', [
-            'userid' => 'privacy:metadata:local_aiqr_job:userid',
-            'attemptid' => 'privacy:metadata:local_aiqr_job:attemptid',
-            'timecreated' => 'privacy:metadata:local_aiqr_job:timecreated',
-        ], 'privacy:metadata:local_aiqr_job');
-        $collection->add_database_table('local_aiqr_completion', [
-            'userid' => 'privacy:metadata:local_aiqr_completion:userid',
-            'state' => 'privacy:metadata:local_aiqr_completion:state',
-            'attempts_count' => 'privacy:metadata:local_aiqr_completion:attempts_count',
-            'completed_at' => 'privacy:metadata:local_aiqr_completion:completed_at',
-        ], 'privacy:metadata:local_aiqr_completion');
+        $collection->add_database_table('local_aiquizremedial_job', [
+            'userid' => 'privacy:metadata:local_aiquizremedial_job:userid',
+            'attemptid' => 'privacy:metadata:local_aiquizremedial_job:attemptid',
+            'timecreated' => 'privacy:metadata:local_aiquizremedial_job:timecreated',
+        ], 'privacy:metadata:local_aiquizremedial_job');
+        $collection->add_database_table('local_aiquizremedial_compl', [
+            'userid' => 'privacy:metadata:local_aiquizremedial_compl:userid',
+            'state' => 'privacy:metadata:local_aiquizremedial_compl:state',
+            'attempts_count' => 'privacy:metadata:local_aiquizremedial_compl:attempts_count',
+            'completed_at' => 'privacy:metadata:local_aiquizremedial_compl:completed_at',
+        ], 'privacy:metadata:local_aiquizremedial_compl');
         // Version 1.5.0: quiz insights.
-        $collection->add_database_table('local_aiqr_resp', [
-            'userid' => 'privacy:metadata:local_aiqr_resp:userid',
-            'attemptid' => 'privacy:metadata:local_aiqr_resp:attemptid',
-            'fraction' => 'privacy:metadata:local_aiqr_resp:fraction',
-            'answerlabel' => 'privacy:metadata:local_aiqr_resp:answerlabel',
-            'timefinished' => 'privacy:metadata:local_aiqr_resp:timefinished',
-        ], 'privacy:metadata:local_aiqr_resp');
-        $collection->add_database_table('local_aiqr_action', [
-            'assigneeid' => 'privacy:metadata:local_aiqr_action:assigneeid',
-        ], 'privacy:metadata:local_aiqr_action');
-        $collection->add_database_table('local_aiqr_action_log', [
-            'userid' => 'privacy:metadata:local_aiqr_action_log:userid',
-            'comment' => 'privacy:metadata:local_aiqr_action_log:comment',
-            'timecreated' => 'privacy:metadata:local_aiqr_action_log:timecreated',
-        ], 'privacy:metadata:local_aiqr_action_log');
+        $collection->add_database_table('local_aiquizremedial_resp', [
+            'userid' => 'privacy:metadata:local_aiquizremedial_resp:userid',
+            'attemptid' => 'privacy:metadata:local_aiquizremedial_resp:attemptid',
+            'fraction' => 'privacy:metadata:local_aiquizremedial_resp:fraction',
+            'answerlabel' => 'privacy:metadata:local_aiquizremedial_resp:answerlabel',
+            'timefinished' => 'privacy:metadata:local_aiquizremedial_resp:timefinished',
+        ], 'privacy:metadata:local_aiquizremedial_resp');
+        $collection->add_database_table('local_aiquizremedial_action', [
+            'assigneeid' => 'privacy:metadata:local_aiquizremedial_action:assigneeid',
+        ], 'privacy:metadata:local_aiquizremedial_action');
+        $collection->add_database_table('local_aiquizremedial_actlog', [
+            'userid' => 'privacy:metadata:local_aiquizremedial_actlog:userid',
+            'comment' => 'privacy:metadata:local_aiquizremedial_actlog:comment',
+            'timecreated' => 'privacy:metadata:local_aiquizremedial_actlog:timecreated',
+        ], 'privacy:metadata:local_aiquizremedial_actlog');
         $collection->add_external_location_link('aiservice', [
             'userid' => 'privacy:metadata:aiservice:userid',
             'answer' => 'privacy:metadata:aiservice:answer',
@@ -90,23 +90,23 @@ class provider implements
         $list->add_from_sql(
             "SELECT ctx.id
                                FROM {context} ctx
-                               JOIN {local_aiqr_job} j ON j.courseid = ctx.instanceid AND ctx.contextlevel = :cl
+                               JOIN {local_aiquizremedial_job} j ON j.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE j.userid = :userid",
             ['cl' => CONTEXT_COURSE, 'userid' => $userid]
         );
         $list->add_from_sql(
             "SELECT ctx.id
                                FROM {context} ctx
-                               JOIN {local_aiqr_resp} r ON r.courseid = ctx.instanceid AND ctx.contextlevel = :cl
+                               JOIN {local_aiquizremedial_resp} r ON r.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE r.userid = :userid",
             ['cl' => CONTEXT_COURSE, 'userid' => $userid]
         );
         $list->add_from_sql(
             "SELECT ctx.id
                                FROM {context} ctx
-                               JOIN {local_aiqr_action} a ON a.courseid = ctx.instanceid AND ctx.contextlevel = :cl
+                               JOIN {local_aiquizremedial_action} a ON a.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE a.assigneeid = :userid
-                                 OR EXISTS (SELECT 1 FROM {local_aiqr_action_log} l
+                                 OR EXISTS (SELECT 1 FROM {local_aiquizremedial_actlog} l
                                              WHERE l.actionid = a.id AND l.userid = :userid2)",
             ['cl' => CONTEXT_COURSE, 'userid' => $userid, 'userid2' => $userid]
         );
@@ -125,22 +125,22 @@ class provider implements
         }
         $userlist->add_from_sql(
             'userid',
-            "SELECT userid FROM {local_aiqr_job} WHERE courseid = :courseid",
+            "SELECT userid FROM {local_aiquizremedial_job} WHERE courseid = :courseid",
             ['courseid' => $context->instanceid]
         );
         $userlist->add_from_sql(
             'userid',
-            "SELECT userid FROM {local_aiqr_resp} WHERE courseid = :courseid",
+            "SELECT userid FROM {local_aiquizremedial_resp} WHERE courseid = :courseid",
             ['courseid' => $context->instanceid]
         );
         $userlist->add_from_sql(
             'assigneeid',
-            "SELECT assigneeid FROM {local_aiqr_action} WHERE courseid = :courseid AND assigneeid > 0",
+            "SELECT assigneeid FROM {local_aiquizremedial_action} WHERE courseid = :courseid AND assigneeid > 0",
             ['courseid' => $context->instanceid]
         );
         $userlist->add_from_sql(
             'userid',
-            "SELECT l.userid FROM {local_aiqr_action_log} l JOIN {local_aiqr_action} a ON a.id = l.actionid
+            "SELECT l.userid FROM {local_aiquizremedial_actlog} l JOIN {local_aiquizremedial_action} a ON a.id = l.actionid
                         WHERE a.courseid = :courseid AND l.userid > 0",
             ['courseid' => $context->instanceid]
         );
@@ -161,9 +161,9 @@ class provider implements
             $rows = $DB->get_records_sql(
                 "SELECT j.id, j.quizid, j.attemptid, j.questionid, j.status, j.timecreated,
                                                  m.explain_text, c.state, c.attempts_count, c.completed_at
-                                            FROM {local_aiqr_job} j
-                                       LEFT JOIN {local_aiqr_module} m ON m.jobid = j.id
-                                       LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+                                            FROM {local_aiquizremedial_job} j
+                                       LEFT JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
+                                       LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
                                            WHERE j.userid = :userid AND j.courseid = :courseid AND j.questionid IS NOT NULL",
                 ['userid' => $userid, 'courseid' => $context->instanceid]
             );
@@ -190,7 +190,7 @@ class provider implements
 
             // Version 1.5.0: responses used by quiz insights.
             $resp = $DB->get_records(
-                'local_aiqr_resp',
+                'local_aiquizremedial_resp',
                 ['userid' => $userid, 'courseid' => $context->instanceid],
                 'timefinished ASC, slot ASC',
                 'id, sourcetype, activityid, attemptid, attemptno, slot, fraction, iscorrect,
@@ -211,14 +211,14 @@ class provider implements
             }
             $logs = $DB->get_records_sql(
                 "SELECT l.id, l.actionid, a.ruleid, l.fromstatus, l.tostatus, l.comment, l.timecreated
-                   FROM {local_aiqr_action_log} l
-                   JOIN {local_aiqr_action} a ON a.id = l.actionid
+                   FROM {local_aiquizremedial_actlog} l
+                   JOIN {local_aiquizremedial_action} a ON a.id = l.actionid
                   WHERE l.userid = :userid AND a.courseid = :courseid
                ORDER BY l.id",
                 ['userid' => $userid, 'courseid' => $context->instanceid]
             );
             $assigned = $DB->get_records(
-                'local_aiqr_action',
+                'local_aiquizremedial_action',
                 ['assigneeid' => $userid, 'courseid' => $context->instanceid],
                 'id',
                 'id, ruleid, status, timecreated'
@@ -261,31 +261,36 @@ class provider implements
             $params += $inparams;
         }
         // Version 1.5.0: insights responses are deleted; the action audit trail is kept but anonymised.
-        $DB->delete_records_select('local_aiqr_resp', "courseid = :courseid $usersql", $params);
-        $actionids = $DB->get_fieldset_select('local_aiqr_action', 'id', 'courseid = :courseid', ['courseid' => $courseid]);
+        $DB->delete_records_select('local_aiquizremedial_resp', "courseid = :courseid $usersql", $params);
+        $actionids = $DB->get_fieldset_select(
+            'local_aiquizremedial_action',
+            'id',
+            'courseid = :courseid',
+            ['courseid' => $courseid]
+        );
         foreach (array_chunk($actionids, 500) as $chunk) {
             [$asql, $aparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'act');
-            $DB->execute("UPDATE {local_aiqr_action_log} SET userid = 0, comment = NULL
+            $DB->execute("UPDATE {local_aiquizremedial_actlog} SET userid = 0, comment = NULL
                            WHERE actionid $asql AND userid > 0" . $usersql, $aparams + $inparams);
             $DB->execute(
-                "UPDATE {local_aiqr_action} SET assigneeid = 0
+                "UPDATE {local_aiquizremedial_action} SET assigneeid = 0
                            WHERE id $asql AND assigneeid > 0" . str_replace('userid', 'assigneeid', $usersql),
                 $aparams + $inparams
             );
         }
-        $jobids = $DB->get_fieldset_select('local_aiqr_job', 'id', "courseid = :courseid $usersql", $params);
+        $jobids = $DB->get_fieldset_select('local_aiquizremedial_job', 'id', "courseid = :courseid $usersql", $params);
         if (!$jobids) {
             return;
         }
         foreach (array_chunk($jobids, 500) as $chunk) {
             [$jsql, $jparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
-            $moduleids = $DB->get_fieldset_select('local_aiqr_module', 'id', "jobid $jsql", $jparams);
+            $moduleids = $DB->get_fieldset_select('local_aiquizremedial_module', 'id', "jobid $jsql", $jparams);
             if ($moduleids) {
                 [$msql, $mparams] = $DB->get_in_or_equal($moduleids, SQL_PARAMS_NAMED);
-                $DB->delete_records_select('local_aiqr_completion', "moduleid $msql", $mparams);
-                $DB->delete_records_select('local_aiqr_module', "id $msql", $mparams);
+                $DB->delete_records_select('local_aiquizremedial_compl', "moduleid $msql", $mparams);
+                $DB->delete_records_select('local_aiquizremedial_module', "id $msql", $mparams);
             }
-            $DB->delete_records_select('local_aiqr_job', "id $jsql", $jparams);
+            $DB->delete_records_select('local_aiquizremedial_job', "id $jsql", $jparams);
         }
     }
 

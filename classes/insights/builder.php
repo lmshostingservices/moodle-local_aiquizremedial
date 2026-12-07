@@ -22,7 +22,7 @@ use local_aiquizremedial\helper;
  * Builds the data behind Quiz Insights (v1.5.0).
  *
  * Step 1 (ingest): every finished, non-preview quiz attempt and every completed AI Knowledge
- * Check attempt becomes one local_aiqr_resp row per question — right AND wrong answers. The
+ * Check attempt becomes one local_aiquizremedial_resp row per question — right AND wrong answers. The
  * remedial jobs table only knows about wrong answers, so it cannot give "% correct".
  * Step 2 (stats): per question bank entry and activity, over the insights window, compute
  * % correct first try, discrimination (corrected item-rest point-biserial, as Moodle's Quiz
@@ -205,7 +205,7 @@ class builder {
      */
     public function ingest_quiz_attempt(\stdClass $attempt): void {
         global $DB;
-        $DB->delete_records('local_aiqr_resp', ['sourcetype' => 'quiz', 'attemptid' => $attempt->id]);
+        $DB->delete_records('local_aiquizremedial_resp', ['sourcetype' => 'quiz', 'attemptid' => $attempt->id]);
         if (!$this->is_learner((int) $attempt->course, (int) $attempt->userid)) {
             return;
         }
@@ -264,11 +264,11 @@ class builder {
             ];
         }
         if ($rows) {
-            $DB->insert_records('local_aiqr_resp', $rows);
+            $DB->insert_records('local_aiquizremedial_resp', $rows);
         }
         // A later first attempt can change which attempt is "first" (e.g. after a deletion).
         $DB->execute(
-            "UPDATE {local_aiqr_resp} SET isfirst = CASE WHEN attemptno = :first THEN 1 ELSE 0 END
+            "UPDATE {local_aiquizremedial_resp} SET isfirst = CASE WHEN attemptno = :first THEN 1 ELSE 0 END
               WHERE sourcetype = 'quiz' AND activityid = :quiz AND userid = :userid",
             ['first' => $firstno, 'quiz' => $attempt->quiz, 'userid' => $attempt->userid]
         );
@@ -415,7 +415,7 @@ class builder {
      */
     protected function ingest_kc_attempt(\stdClass $attempt, array $questions, string $kccol, bool $hasstatus): void {
         global $DB;
-        $DB->delete_records('local_aiqr_resp', ['sourcetype' => 'knowledgecheck', 'attemptid' => $attempt->id]);
+        $DB->delete_records('local_aiquizremedial_resp', ['sourcetype' => 'knowledgecheck', 'attemptid' => $attempt->id]);
         if (!$questions || !$this->is_learner((int) $attempt->course, (int) $attempt->userid)) {
             return;
         }
@@ -466,7 +466,7 @@ class builder {
             ];
         }
         if ($rows) {
-            $DB->insert_records('local_aiqr_resp', $rows);
+            $DB->insert_records('local_aiquizremedial_resp', $rows);
         }
     }
 
@@ -489,7 +489,7 @@ class builder {
         $activities = $DB->get_records_sql(
             "SELECT DISTINCT " . $DB->sql_concat('courseid', "'-'", 'sourcetype', "'-'", 'activityid') . " AS k,
                     courseid, sourcetype, activityid
-               FROM {local_aiqr_resp}
+               FROM {local_aiquizremedial_resp}
               WHERE isfirst = 1 AND timefinished >= :from {$coursesql}",
             $params
         );
@@ -505,12 +505,12 @@ class builder {
             $select .= ' AND courseid = :courseid';
             $delparams['courseid'] = $courseid;
         }
-        $stale = $DB->get_fieldset_select('local_aiqr_qstats', 'id', $select, $delparams);
+        $stale = $DB->get_fieldset_select('local_aiquizremedial_qstats', 'id', $select, $delparams);
         $stale = array_diff(array_map('intval', $stale), $seen);
         foreach (array_chunk($stale, 500) as $chunk) {
             [$in, $inparams] = $DB->get_in_or_equal($chunk);
-            $DB->delete_records_select('local_aiqr_optstats', "qstatsid $in", $inparams);
-            $DB->delete_records_select('local_aiqr_qstats', "id $in", $inparams);
+            $DB->delete_records_select('local_aiquizremedial_ostats', "qstatsid $in", $inparams);
+            $DB->delete_records_select('local_aiquizremedial_qstats', "id $in", $inparams);
         }
         ($this->log)('  [AIQR-INSIGHTS] Statistics computed for ' . count($activities) . ' activit(ies).');
     }
@@ -556,7 +556,7 @@ class builder {
         global $DB;
         $now = time();
         $rows = $DB->get_records_select(
-            'local_aiqr_resp',
+            'local_aiquizremedial_resp',
             'courseid = :c AND sourcetype = :s AND activityid = :a AND isfirst = 1 AND timefinished >= :from',
             ['c' => $courseid, 's' => $source, 'a' => $activityid, 'from' => $from],
             'id ASC'
@@ -597,15 +597,15 @@ class builder {
         sort($pcts);
         $median = $pcts ? $pcts[(int) floor((count($pcts) - 1) / 2)] : null;
         $alpha = $this->alpha($attempts);
-        $act = $DB->get_record('local_aiqr_actstats', ['courseid' => $courseid, 'sourcetype' => $source,
+        $act = $DB->get_record('local_aiquizremedial_astats', ['courseid' => $courseid, 'sourcetype' => $source,
             'activityid' => $activityid]);
         $actrec = (object) ['courseid' => $courseid, 'sourcetype' => $source, 'activityid' => $activityid,
             'n' => count($attempts), 'medianpct' => $median, 'alpha' => $alpha, 'timecomputed' => $now];
         if ($act) {
             $actrec->id = $act->id;
-            $DB->update_record('local_aiqr_actstats', $actrec);
+            $DB->update_record('local_aiquizremedial_astats', $actrec);
         } else {
-            $DB->insert_record('local_aiqr_actstats', $actrec);
+            $DB->insert_record('local_aiquizremedial_astats', $actrec);
         }
 
         $written = [];
@@ -683,18 +683,18 @@ class builder {
                 'nreenc' => $rem['nreenc'], 'nrecovered' => $rem['nrecovered'], 'credits' => $rem['credits'],
                 'spark' => json_encode($spark), 'versions' => json_encode($vout), 'timecomputed' => $now,
             ];
-            $existing = $DB->get_record('local_aiqr_qstats', ['courseid' => $courseid, 'sourcetype' => $source,
+            $existing = $DB->get_record('local_aiquizremedial_qstats', ['courseid' => $courseid, 'sourcetype' => $source,
                 'activityid' => $activityid, 'qbeid' => $qbeid], 'id');
             if ($existing) {
                 $rec->id = $existing->id;
-                $DB->update_record('local_aiqr_qstats', $rec);
+                $DB->update_record('local_aiquizremedial_qstats', $rec);
             } else {
-                $rec->id = $DB->insert_record('local_aiqr_qstats', $rec);
+                $rec->id = $DB->insert_record('local_aiquizremedial_qstats', $rec);
             }
             $written[] = (int) $rec->id;
 
             // Answer breakdown for the latest version only (answer ids differ between versions).
-            $DB->delete_records('local_aiqr_optstats', ['qstatsid' => $rec->id]);
+            $DB->delete_records('local_aiquizremedial_ostats', ['qstatsid' => $rec->id]);
             $latestrows = array_filter($qrows, function ($r) use ($latestq) {
                 return (int) $r->questionid === $latestq;
             });
@@ -828,7 +828,7 @@ class builder {
             ];
         }
         if ($records) {
-            $DB->insert_records('local_aiqr_optstats', $records);
+            $DB->insert_records('local_aiquizremedial_ostats', $records);
         }
     }
 
@@ -865,9 +865,9 @@ class builder {
         }
         $jobs = $DB->get_records_sql(
             "SELECT j.id, j.userid, j.attemptid, m.id AS moduleid, m.credits_used, c.state, c.attempts_count
-               FROM {local_aiqr_job} j
-               JOIN {local_aiqr_module} m ON m.jobid = j.id
-          LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+               FROM {local_aiquizremedial_job} j
+               JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
+          LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
               WHERE {$activitysql} AND j.courseid = :c AND j.questionid {$in} AND j.timecreated >= :from",
             $params
         );
@@ -881,13 +881,13 @@ class builder {
                 }
             }
             // Next attempt at the same question by the same learner.
-            $thisno = $DB->get_field('local_aiqr_resp', 'attemptno', ['sourcetype' => $source, 'attemptid' => $j->attemptid,
-                'qbeid' => $qbeid], IGNORE_MULTIPLE);
+            $thisno = $DB->get_field('local_aiquizremedial_resp', 'attemptno', ['sourcetype' => $source,
+                'attemptid' => $j->attemptid, 'qbeid' => $qbeid], IGNORE_MULTIPLE);
             if ($thisno === false) {
                 continue;
             }
             $next = $DB->get_records_select(
-                'local_aiqr_resp',
+                'local_aiquizremedial_resp',
                 'sourcetype = :s AND activityid = :a AND userid = :u AND qbeid = :q AND attemptno > :no',
                 ['s' => $source, 'a' => $activityid, 'u' => $j->userid, 'q' => $qbeid, 'no' => $thisno],
                 'attemptno ASC',

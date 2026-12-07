@@ -119,10 +119,10 @@ $sql = "SELECT m.id AS moduleid, m.credits_used, m.timecreated AS module_created
                ($statussql) AS rstatus,
                q.name AS quizname, qq.name AS question_name, co.fullname AS coursename,
                " . ($kc ? 'kc.name AS kcname' : 'NULL AS kcname') . "
-          FROM {local_aiqr_job} j
-          JOIN {local_aiqr_module} m ON m.jobid = j.id
+          FROM {local_aiquizremedial_job} j
+          JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
           JOIN {course} co ON co.id = j.courseid
-     LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = :userid2
+     LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = :userid2
      LEFT JOIN {quiz} q ON q.id = j.quizid AND j.sourcetype = 'quiz'
      LEFT JOIN {question} qq ON qq.id = j.questionid AND j.sourcetype = 'quiz'
      " . ($kc ? "LEFT JOIN {aiknowledgecheck} kc ON kc.id = j.kcid AND j.sourcetype = 'knowledgecheck'" : '') . "
@@ -137,7 +137,7 @@ echo $OUTPUT->heading($pageheading, 2);
 
 // Simple learner filters.
 $mycourses = $DB->get_records_sql_menu("SELECT DISTINCT co.id, co.fullname
-                                          FROM {local_aiqr_job} j
+                                          FROM {local_aiquizremedial_job} j
                                           JOIN {course} co ON co.id = j.courseid
                                          WHERE j.userid = :userid AND j.status = 'ready' AND j.questionid IS NOT NULL
                                       ORDER BY co.fullname", ['userid' => $USER->id]);

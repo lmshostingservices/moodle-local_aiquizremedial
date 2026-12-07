@@ -88,8 +88,8 @@ class helper {
      * Values: complete, inprogress, notstarted, generating, failed.
      * A failed job that still has automatic retries left is reported as 'generating'.
      *
-     * @param string $j alias of local_aiqr_job
-     * @param string $c alias of local_aiqr_completion
+     * @param string $j alias of local_aiquizremedial_job
+     * @param string $c alias of local_aiquizremedial_compl
      * @return string
      */
     public static function status_sql(string $j = 'j', string $c = 'c'): string {
@@ -149,9 +149,9 @@ class helper {
 
         $sql = "SELECT s.status, COUNT(1) AS n
                   FROM (SELECT {$status} AS status
-                          FROM {local_aiqr_job} j
-                     LEFT JOIN {local_aiqr_module} m ON m.jobid = j.id
-                     LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = :userid2
+                          FROM {local_aiquizremedial_job} j
+                     LEFT JOIN {local_aiquizremedial_module} m ON m.jobid = j.id
+                     LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = :userid2
                          WHERE {$wheresql} AND j.questionid IS NOT NULL) s
               GROUP BY s.status";
         $counts = $DB->get_records_sql_menu($sql, $params);
@@ -173,7 +173,7 @@ class helper {
         $uparams = $params;
         unset($uparams['userid2']);
         $out->pendingumbrellas = (int) $DB->count_records_sql(
-            "SELECT COUNT(1) FROM {local_aiqr_job} j
+            "SELECT COUNT(1) FROM {local_aiquizremedial_job} j
               WHERE {$wheresql} AND j.questionid IS NULL AND j.status IN ('pending', 'processing')
                 AND (j.sourcetype <> 'quiz' OR EXISTS (
                         SELECT 1 FROM {quiz_attempts} qa

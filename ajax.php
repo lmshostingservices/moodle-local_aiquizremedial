@@ -73,9 +73,9 @@ switch ($action) {
                        m.check_question_json, m.feedback_json, m.credits_used,
                        j.quizid, j.kcid, j.questionid, j.attemptid, j.courseid, j.sourcetype,
                        c.state, c.attempts_count, c.completed_at
-                FROM {local_aiqr_module} m
-                JOIN {local_aiqr_job} j ON j.id = m.jobid
-                LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = :userid
+                FROM {local_aiquizremedial_module} m
+                JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
+                LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = :userid
                 WHERE j.userid = :userid2 AND j.status = 'ready'";
 
         $params = ['userid' => $USER->id, 'userid2' => $USER->id];
@@ -126,15 +126,15 @@ switch ($action) {
         $moduleid = required_param('moduleid', PARAM_INT);
         $choice   = required_param('choice', PARAM_INT);
 
-        $module = $DB->get_record('local_aiqr_module', ['id' => $moduleid], '*', MUST_EXIST);
-        $job    = $DB->get_record('local_aiqr_job', ['id' => $module->jobid], '*', MUST_EXIST);
+        $module = $DB->get_record('local_aiquizremedial_module', ['id' => $moduleid], '*', MUST_EXIST);
+        $job    = $DB->get_record('local_aiquizremedial_job', ['id' => $module->jobid], '*', MUST_EXIST);
 
         if ((int) $job->userid !== (int) $USER->id) {
             $context = context_course::instance($job->courseid);
             require_capability('local/aiquizremedial:viewall', $context);
         }
 
-        $completion = $DB->get_record('local_aiqr_completion', [
+        $completion = $DB->get_record('local_aiquizremedial_compl', [
             'moduleid' => $moduleid,
             'userid'   => $USER->id,
         ]);
@@ -149,7 +149,7 @@ switch ($action) {
                 'timecreated'    => time(),
                 'timemodified'   => time(),
             ];
-            $completion->id = $DB->insert_record('local_aiqr_completion', $completion);
+            $completion->id = $DB->insert_record('local_aiquizremedial_compl', $completion);
         }
 
         $check   = json_decode($module->check_question_json, true);
@@ -166,7 +166,7 @@ switch ($action) {
             $completion->completed_at = time();
         }
 
-        $DB->update_record('local_aiqr_completion', $completion);
+        $DB->update_record('local_aiquizremedial_compl', $completion);
 
         $feedback = json_decode($module->feedback_json, true);
         $fb = $feedback[$choice] ?? null;

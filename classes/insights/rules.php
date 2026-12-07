@@ -110,18 +110,18 @@ class rules {
             $coursesql = 'WHERE courseid = :courseid';
             $params['courseid'] = $courseid;
         }
-        $stats = $DB->get_records_sql("SELECT * FROM {local_aiqr_qstats} {$coursesql}", $params);
+        $stats = $DB->get_records_sql("SELECT * FROM {local_aiquizremedial_qstats} {$coursesql}", $params);
         $courseids = [];
         foreach ($stats as $s) {
             $courseids[(int) $s->courseid] = true;
-            $opts = array_values($DB->get_records('local_aiqr_optstats', ['qstatsid' => $s->id], 'sortorder ASC'));
+            $opts = array_values($DB->get_records('local_aiquizremedial_ostats', ['qstatsid' => $s->id], 'sortorder ASC'));
             foreach (self::evaluate_question($s, $opts) as $c) {
                 $out[] = $c;
             }
         }
         // Course-level rules also run for courses with modules but no quiz statistics.
         $jobcourses = $DB->get_fieldset_sql(
-            "SELECT DISTINCT courseid FROM {local_aiqr_job} WHERE questionid IS NOT NULL" .
+            "SELECT DISTINCT courseid FROM {local_aiquizremedial_job} WHERE questionid IS NOT NULL" .
             ($courseid ? ' AND courseid = :courseid' : ''),
             $params
         );
@@ -345,8 +345,8 @@ class rules {
         if (!isset($cache[$courseid])) {
             $cache[$courseid] = (int) $DB->get_field_sql(
                 "SELECT COALESCE(SUM(m.credits_used), 0)
-                   FROM {local_aiqr_module} m
-                   JOIN {local_aiqr_job} j ON j.id = m.jobid
+                   FROM {local_aiquizremedial_module} m
+                   JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
                   WHERE j.courseid = :c AND j.timecreated >= :from",
                 ['c' => $courseid, 'from' => time() - builder::window_days() * DAYSECS]
             );
@@ -367,9 +367,9 @@ class rules {
         $row = $DB->get_record_sql(
             "SELECT COUNT(m.id) AS total,
                     SUM(CASE WHEN c.state = 'complete' THEN 1 ELSE 0 END) AS completed
-               FROM {local_aiqr_module} m
-               JOIN {local_aiqr_job} j ON j.id = m.jobid
-          LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
+               FROM {local_aiquizremedial_module} m
+               JOIN {local_aiquizremedial_job} j ON j.id = m.jobid
+          LEFT JOIN {local_aiquizremedial_compl} c ON c.moduleid = m.id AND c.userid = j.userid
               WHERE j.courseid = :c AND m.timecreated <= :to AND m.timecreated >= :from",
             ['c' => $courseid, 'to' => $to, 'from' => $from]
         );
@@ -402,7 +402,7 @@ class rules {
         $rows = $DB->get_records_sql(
             "SELECT " . $DB->sql_concat('r.sourcetype', "'-'", 'r.activityid', "'-'", 'r.qbeid', "'-'", 'gm.groupid') . " AS k,
                     r.sourcetype, r.activityid, r.qbeid, gm.groupid, COUNT(1) AS n, SUM(r.iscorrect) AS ncorrect
-               FROM {local_aiqr_resp} r
+               FROM {local_aiquizremedial_resp} r
                JOIN {groups_members} gm ON gm.userid = r.userid
                JOIN {groups} g ON g.id = gm.groupid AND g.courseid = r.courseid
               WHERE r.courseid = :c AND r.isfirst = 1 AND r.timefinished >= :from
@@ -415,7 +415,7 @@ class rules {
         $totals = $DB->get_records_sql(
             "SELECT " . $DB->sql_concat('sourcetype', "'-'", 'activityid', "'-'", 'qbeid') . " AS k,
                     COUNT(1) AS n, SUM(iscorrect) AS ncorrect
-               FROM {local_aiqr_resp}
+               FROM {local_aiquizremedial_resp}
               WHERE courseid = :c AND isfirst = 1 AND timefinished >= :from
            GROUP BY sourcetype, activityid, qbeid",
             ['c' => $courseid, 'from' => $from]
@@ -441,7 +441,7 @@ class rules {
             if (($p2 - $p1) / $se < 1.96) {
                 continue;
             }
-            $s = $DB->get_record('local_aiqr_qstats', ['courseid' => $courseid, 'sourcetype' => $g->sourcetype,
+            $s = $DB->get_record('local_aiquizremedial_qstats', ['courseid' => $courseid, 'sourcetype' => $g->sourcetype,
                 'activityid' => $g->activityid, 'qbeid' => $g->qbeid]);
             if (!$s || !in_array($g->sourcetype, self::catalogue()['R11']['sources'], true)) {
                 continue;

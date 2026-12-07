@@ -135,16 +135,46 @@ function xmldb_local_aiquizremedial_upgrade($oldversion) {
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
+        // These tables are created under the names they have since version 1.6.1 (install.xml only
+        // knows those names). A site that already has them under the old names gets them renamed below.
         $xmlfile = __DIR__ . '/install.xml';
-        foreach (
-            ['local_aiqr_resp', 'local_aiqr_qstats', 'local_aiqr_optstats', 'local_aiqr_actstats',
-                'local_aiqr_action', 'local_aiqr_action_log'] as $tablename
-        ) {
-            if (!$dbman->table_exists($tablename)) {
+        $newtables = [
+            'local_aiqr_resp' => 'local_aiquizremedial_resp',
+            'local_aiqr_qstats' => 'local_aiquizremedial_qstats',
+            'local_aiqr_optstats' => 'local_aiquizremedial_ostats',
+            'local_aiqr_actstats' => 'local_aiquizremedial_astats',
+            'local_aiqr_action' => 'local_aiquizremedial_action',
+            'local_aiqr_action_log' => 'local_aiquizremedial_actlog',
+        ];
+        foreach ($newtables as $oldname => $tablename) {
+            if (!$dbman->table_exists($oldname) && !$dbman->table_exists($tablename)) {
                 $dbman->install_one_table_from_xmldb_file($xmlfile, $tablename);
             }
         }
         upgrade_plugin_savepoint(true, 2026092300, 'local', 'aiquizremedial');
+    }
+
+    if ($oldversion < 2026120700) {
+        // Version 1.6.1: Moodle requires every table name to start with the plugin name, so the
+        // local_aiqr_* tables are renamed to local_aiquizremedial_*. Data is kept as it is.
+        $renames = [
+            'local_aiqr_job' => 'local_aiquizremedial_job',
+            'local_aiqr_module' => 'local_aiquizremedial_module',
+            'local_aiqr_completion' => 'local_aiquizremedial_compl',
+            'local_aiqr_resp' => 'local_aiquizremedial_resp',
+            'local_aiqr_qstats' => 'local_aiquizremedial_qstats',
+            'local_aiqr_optstats' => 'local_aiquizremedial_ostats',
+            'local_aiqr_actstats' => 'local_aiquizremedial_astats',
+            'local_aiqr_action' => 'local_aiquizremedial_action',
+            'local_aiqr_action_log' => 'local_aiquizremedial_actlog',
+        ];
+        foreach ($renames as $oldname => $newname) {
+            $table = new xmldb_table($oldname);
+            if ($dbman->table_exists($table) && !$dbman->table_exists($newname)) {
+                $dbman->rename_table($table, $newname);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120700, 'local', 'aiquizremedial');
     }
 
     return true;

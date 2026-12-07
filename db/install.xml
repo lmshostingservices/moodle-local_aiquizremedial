@@ -5,7 +5,7 @@
 
   <TABLES>
 
-    <TABLE NAME="local_aiqr_job" COMMENT="Remediation generation jobs">
+    <TABLE NAME="local_aiquizremedial_job" COMMENT="Remediation generation jobs">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -33,7 +33,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_module" COMMENT="Generated remediation modules">
+    <TABLE NAME="local_aiquizremedial_module" COMMENT="Generated remediation modules">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="jobid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -56,14 +56,14 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="job_fk" TYPE="foreign" FIELDS="jobid" REFTABLE="local_aiqr_job" REFFIELDS="id"/>
+        <KEY NAME="job_fk" TYPE="foreign" FIELDS="jobid" REFTABLE="local_aiquizremedial_job" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="idx_jobid" UNIQUE="false" FIELDS="jobid"/>
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_completion" COMMENT="Learner completion of remediation modules">
+    <TABLE NAME="local_aiquizremedial_compl" COMMENT="Learner completion of remediation modules">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="moduleid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -84,7 +84,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_resp" COMMENT="One row per learner per question per finished attempt (quiz and AI Knowledge Check), for quiz insights (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_resp" COMMENT="One row per learner per question per finished attempt (quiz and AI Knowledge Check), for quiz insights (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -118,7 +118,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_qstats" COMMENT="Nightly per-question statistics per activity (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_qstats" COMMENT="Nightly per-question statistics per activity (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -152,7 +152,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_optstats" COMMENT="Nightly answer-option statistics for the latest version of each question (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_ostats" COMMENT="Nightly answer-option statistics for the latest version of each question (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="qstatsid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -167,11 +167,11 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="qstats_fk" TYPE="foreign" FIELDS="qstatsid" REFTABLE="local_aiqr_qstats" REFFIELDS="id"/>
+        <KEY NAME="qstats_fk" TYPE="foreign" FIELDS="qstatsid" REFTABLE="local_aiquizremedial_qstats" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_actstats" COMMENT="Nightly per-activity statistics (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_astats" COMMENT="Nightly per-activity statistics (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -190,7 +190,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_action" COMMENT="Suggested actions raised by the insight rules (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_action" COMMENT="Suggested actions raised by the insight rules (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="ruleid" TYPE="char" LENGTH="20" NOTNULL="true"/>
@@ -224,7 +224,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_aiqr_action_log" COMMENT="Append-only audit trail for suggested actions (v1.5.0)">
+    <TABLE NAME="local_aiquizremedial_actlog" COMMENT="Append-only audit trail for suggested actions (v1.5.0)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="actionid" TYPE="int" LENGTH="10" NOTNULL="true"/>
@@ -237,7 +237,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="action_fk" TYPE="foreign" FIELDS="actionid" REFTABLE="local_aiqr_action" REFFIELDS="id"/>
+        <KEY NAME="action_fk" TYPE="foreign" FIELDS="actionid" REFTABLE="local_aiquizremedial_action" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
 
