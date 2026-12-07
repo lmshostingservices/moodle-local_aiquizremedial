@@ -36,7 +36,7 @@ use local_aiquizremedial\helper;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class builder {
     /** @var callable */
@@ -89,7 +89,7 @@ class builder {
         $this->compute_stats($courseid);
     }
 
-    // ------------------------------------------------------------------ Ingest.
+    // Ingest.
 
     /**
      * Is this user a learner (counted in stats) in this course?
@@ -434,7 +434,7 @@ class builder {
         foreach ($questions as $i => $q) {
             $ans = $answers[(string) $q->id] ?? $answers[(int) $q->id] ?? null;
             if ($ans === null && !$isfirst) {
-                continue; // "Retry wrong answers" attempts only contain some questions.
+                continue; // Attempts from "Retry wrong answers" only contain some questions.
             }
             $omitted = $ans === null || !isset($ans['answer']) || (int) $ans['answer'] < 0;
             $index = $omitted ? null : (int) $ans['answer'];
@@ -470,7 +470,7 @@ class builder {
         }
     }
 
-    // ------------------------------------------------------------------ Statistics.
+    // Statistics.
 
     /**
      * Recompute statistics for every activity with responses in the window.
@@ -555,9 +555,12 @@ class builder {
     public function compute_activity(int $courseid, string $source, int $activityid, int $from): array {
         global $DB;
         $now = time();
-        $rows = $DB->get_records_select('local_aiqr_resp',
+        $rows = $DB->get_records_select(
+            'local_aiqr_resp',
             'courseid = :c AND sourcetype = :s AND activityid = :a AND isfirst = 1 AND timefinished >= :from',
-            ['c' => $courseid, 's' => $source, 'a' => $activityid, 'from' => $from], 'id ASC');
+            ['c' => $courseid, 's' => $source, 'a' => $activityid, 'from' => $from],
+            'id ASC'
+        );
 
         // Per attempt totals (for discrimination and top/bottom thirds).
         $attempts = [];
@@ -843,8 +846,12 @@ class builder {
         global $DB;
         $out = ['nmodules' => 0, 'ncompleted' => 0, 'nqcfirst' => 0, 'nreenc' => 0, 'nrecovered' => 0, 'credits' => 0];
         if ($source === 'quiz') {
-            $questionids = $DB->get_fieldset_select('question_versions', 'questionid', 'questionbankentryid = :q',
-                ['q' => $qbeid]);
+            $questionids = $DB->get_fieldset_select(
+                'question_versions',
+                'questionid',
+                'questionbankentryid = :q',
+                ['q' => $qbeid]
+            );
             if (!$questionids) {
                 $questionids = [$qbeid];
             }
@@ -879,10 +886,15 @@ class builder {
             if ($thisno === false) {
                 continue;
             }
-            $next = $DB->get_records_select('local_aiqr_resp',
+            $next = $DB->get_records_select(
+                'local_aiqr_resp',
                 'sourcetype = :s AND activityid = :a AND userid = :u AND qbeid = :q AND attemptno > :no',
                 ['s' => $source, 'a' => $activityid, 'u' => $j->userid, 'q' => $qbeid, 'no' => $thisno],
-                'attemptno ASC', 'id, iscorrect', 0, 1);
+                'attemptno ASC',
+                'id, iscorrect',
+                0,
+                1
+            );
             if ($next) {
                 $out['nreenc']++;
                 $out['nrecovered'] += (int) reset($next)->iscorrect;

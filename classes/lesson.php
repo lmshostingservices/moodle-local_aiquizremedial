@@ -34,7 +34,7 @@ namespace local_aiquizremedial;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class lesson {
     /** Card ids in display order. */
@@ -224,8 +224,11 @@ class lesson {
         $html .= self::card('principle', 1, self::default_heading('principle'), $body);
         if ($tip !== '') {
             $html .= self::card(
-                'hook', 2, self::default_heading('hook'),
-                \html_writer::tag('p', nl2br(s($tip)), ['class' => 'aiqr-lesson-body']));
+                'hook',
+                2,
+                self::default_heading('hook'),
+                \html_writer::tag('p', nl2br(s($tip)), ['class' => 'aiqr-lesson-body'])
+            );
         }
         $html .= \html_writer::end_div();
         return $html;
@@ -267,9 +270,16 @@ class lesson {
         return \html_writer::tag(
             'figure',
             \html_writer::link(
-                $url, $img, ['target' => '_blank', 'rel' => 'noopener',
-                'title' => get_string('image_open', 'local_aiquizremedial')]),
-            ['class' => 'aiqr-lesson-figure']);
+                $url,
+                $img,
+                ['target' => '_blank', 'rel' => 'noopener',
+                'title' => get_string(
+                    'image_open',
+                    'local_aiquizremedial'
+                )]
+            ),
+            ['class' => 'aiqr-lesson-figure']
+        );
     }
 
     /**
@@ -304,10 +314,14 @@ class lesson {
     public static function icon(string $name): string {
         $paths = [
             'signpost' => '<path d="M12 3v18"/><path d="M5 6h11l3 3-3 3H5z"/><path d="M19 14H9l-3 3 3 3h10"/>',
-            'bulb'     => '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',
-            'globe'    => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
-            'brain'    => '<path d="M9 4a3 3 0 0 0-3 3v.2A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>'
-                        . '<path d="M15 4a3 3 0 0 1 3 3v.2A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+            'bulb'     => '<path d="M9 18h6"/><path d="M10 22h4"/>'
+                        . '<path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',
+            'globe'    => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>'
+                        . '<path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
+            'brain'    => '<path d="M9 4a3 3 0 0 0-3 3v.2A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0'
+                        . 'a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>'
+                        . '<path d="M15 4a3 3 0 0 1 3 3v.2A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0'
+                        . 'a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
             'check'    => '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
         ];
         return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" '

@@ -19,20 +19,31 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_aiquizremedial;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Works out the AI credit cost of remediation content from the plugin settings.
+ *
+ * @package    local_aiquizremedial
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class credit_calculator {
+    /** @var int Credits for the explanation text of one question. */
     const COST_TEXT = 2;
+    /** @var int Credits for the voiceover of one question. */
     const COST_VOICEOVER = 2;
+    /** @var int Credits for the explanation image of one question. */
     const COST_IMAGE = 4;
+    /** @var int Credits for each extra translation language of one question. */
     const COST_PER_LANGUAGE = 5;
+    /** @var int Number of questions processed per batch. */
     const BATCH_SIZE = 10;
 
+    /** @var array Extra languages that can be offered, code => label. */
     const SUPPORTED_LANGUAGES = [
         'fr' => 'Français (French)',
         'es' => 'Español (Spanish)',
@@ -48,6 +59,11 @@ class credit_calculator {
         'it' => 'Italiano (Italian)',
     ];
 
+    /**
+     * Credits charged per question with the current settings.
+     *
+     * @return int
+     */
     public static function get_cost_per_question(): int {
         $total = self::COST_TEXT;
 
@@ -65,18 +81,38 @@ class credit_calculator {
         return $total;
     }
 
+    /**
+     * Whether voiceovers are enabled.
+     *
+     * @return bool
+     */
     public static function is_voiceover_enabled(): bool {
         return (bool) get_config('local_aiquizremedial', 'enablevoiceover');
     }
 
+    /**
+     * Whether explanation images are enabled.
+     *
+     * @return bool
+     */
     public static function is_images_enabled(): bool {
         return (bool) get_config('local_aiquizremedial', 'enableimages');
     }
 
+    /**
+     * Number of questions processed per batch.
+     *
+     * @return int
+     */
     public static function get_batch_size(): int {
         return self::BATCH_SIZE;
     }
 
+    /**
+     * Extra language codes enabled in the settings.
+     *
+     * @return string[]
+     */
     public static function get_enabled_languages(): array {
         // FIX-LANG-PARSE (v1.3.0): the multicheckbox setting is stored comma-separated,
         // not serialized — see helper::parse_languages().
@@ -86,6 +122,11 @@ class credit_calculator {
         );
     }
 
+    /**
+     * Per-item cost breakdown for one question with the current settings.
+     *
+     * @return array
+     */
     public static function get_breakdown(): array {
         $voiceovercost = self::is_voiceover_enabled() ? self::COST_VOICEOVER : 0;
         $imagecost     = self::is_images_enabled() ? self::COST_IMAGE : 0;

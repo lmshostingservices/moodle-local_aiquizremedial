@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Get the Site ID, checking Central Config first then local settings.
  *
@@ -94,14 +92,18 @@ function local_aiquizremedial_extend_navigation_course($navigation, $course, $co
         $navigation->add(
             get_string('reportnav', 'local_aiquizremedial'),
             new moodle_url('/local/aiquizremedial/insights.php', ['courseid' => $course->id]),
-            navigation_node::TYPE_CUSTOM, null, 'local_aiquizremedial_report',
+            navigation_node::TYPE_CUSTOM,
+            null,
+            'local_aiquizremedial_report',
             new pix_icon('i/report', '')
         );
     } else if (has_capability('local/aiquizremedial:viewown', $context)) {
         $navigation->add(
             get_string('learnernav', 'local_aiquizremedial'),
             new moodle_url('/local/aiquizremedial/index.php', ['courseid' => $course->id]),
-            navigation_node::TYPE_CUSTOM, null, 'local_aiquizremedial_mine',
+            navigation_node::TYPE_CUSTOM,
+            null,
+            'local_aiquizremedial_mine',
             new pix_icon('i/course', '')
         );
     }
@@ -179,4 +181,3 @@ function local_aiquizremedial_pluginfile($course, $cm, $context, $filearea, $arg
     }
     send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
 }
-

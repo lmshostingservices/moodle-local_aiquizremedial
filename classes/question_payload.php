@@ -19,14 +19,27 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_aiquizremedial;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Builds the AI request payload for a quiz question attempt.
+ *
+ * @package    local_aiquizremedial
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class question_payload {
+    /**
+     * Builds the payload for one question attempt.
+     *
+     * @param \stdClass $quiz Quiz record.
+     * @param \stdClass $attempt Quiz attempt record.
+     * @param \question_attempt $qa Question attempt.
+     * @return array Payload sent to the AI service.
+     */
     public static function build(\stdClass $quiz, \stdClass $attempt, \question_attempt $qa): array {
         $question = $qa->get_question();
         $qtext = $question->questiontext ?? '';
@@ -36,16 +49,17 @@ class question_payload {
         // Resolve the student's actual answer text so the AI receives the option wording
         // (e.g. "Bat") rather than a bare index number (e.g. "1"). get_response_summary()
         // is the Moodle API that returns the human-readable version of the student's choice.
-        $responseSummary = '';
+        $responsesummary = '';
         try {
-            $responseSummary = (string) ($qa->get_response_summary() ?? '');
+            $responsesummary = (string) ($qa->get_response_summary() ?? '');
         } catch (\Throwable $e) {
             // Silently continue — answertext will be empty and the server fallback applies.
+            unset($e);
         }
-        if (!empty($responseSummary) && is_array($response)) {
-            $response['answertext'] = $responseSummary;
-        } elseif (!empty($responseSummary)) {
-            $response = ['answertext' => $responseSummary];
+        if (!empty($responsesummary) && is_array($response)) {
+            $response['answertext'] = $responsesummary;
+        } else if (!empty($responsesummary)) {
+            $response = ['answertext' => $responsesummary];
         }
 
         return [
@@ -69,6 +83,12 @@ class question_payload {
         ];
     }
 
+    /**
+     * Returns the correct answer(s) of a question when they can be read.
+     *
+     * @param object $question Question definition.
+     * @return array|null List of ['answer' => ..., 'feedback' => ...], or null when unknown.
+     */
     private static function try_get_correct_answer($question) {
         if (property_exists($question, 'answers') && is_array($question->answers)) {
             $correct = [];

@@ -27,7 +27,7 @@ namespace local_aiquizremedial\insights;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class rules {
     /** Severity order. */
@@ -122,7 +122,9 @@ class rules {
         // Course-level rules also run for courses with modules but no quiz statistics.
         $jobcourses = $DB->get_fieldset_sql(
             "SELECT DISTINCT courseid FROM {local_aiqr_job} WHERE questionid IS NOT NULL" .
-            ($courseid ? ' AND courseid = :courseid' : ''), $params);
+            ($courseid ? ' AND courseid = :courseid' : ''),
+            $params
+        );
         foreach ($jobcourses as $cid) {
             $courseids[(int) $cid] = true;
         }
@@ -149,8 +151,13 @@ class rules {
      * @param int $assignee
      * @return array
      */
-    protected static function candidate(string $ruleid, string $severity, \stdClass $s, array $evidence,
-        int $assignee = -1): array {
+    protected static function candidate(
+        string $ruleid,
+        string $severity,
+        \stdClass $s,
+        array $evidence,
+        int $assignee = -1
+    ): array {
         return [
             'ruleid' => $ruleid, 'severity' => $severity, 'courseid' => (int) $s->courseid,
             'sourcetype' => $s->sourcetype, 'activityid' => (int) $s->activityid, 'qbeid' => (int) $s->qbeid,
@@ -227,31 +234,41 @@ class rules {
         $topev = $top ? ['toplabel' => (string) $top->label, 'toprate' => round((float) $top->rate, 4),
             'topn' => (int) $top->n] : [];
 
-        if ($applies('R1') && $fac !== null && $n >= self::param('R1', 'minn') && $fac < self::param('R1', 'maxcorrect')
-                && $wrong >= self::param('R1', 'minwrong')) {
+        if (
+            $applies('R1') && $fac !== null && $n >= self::param('R1', 'minn') && $fac < self::param('R1', 'maxcorrect')
+                && $wrong >= self::param('R1', 'minwrong')
+        ) {
             $sev = $fac < self::param('R1', 'critical') ? 'critical' : 'high';
             $out[] = self::candidate('R1', $sev, $s, $topev + ['wrong' => $wrong]);
         }
-        if ($applies('R2') && $s->discrimination !== null && (int) $s->ndisc >= self::param('R2', 'minn')
-                && (float) $s->discrimination < 0) {
+        if (
+            $applies('R2') && $s->discrimination !== null && (int) $s->ndisc >= self::param('R2', 'minn')
+                && (float) $s->discrimination < 0
+        ) {
             $out[] = self::candidate('R2', 'critical', $s, ['disc' => round((float) $s->discrimination * 100, 1)] + $topev);
         }
-        if ($applies('R3') && $top && $n >= self::param('R3', 'minn') && (int) $top->n >= self::param('R3', 'minlearners')
-                && ((float) $top->rate - $keyrate) * 100 >= self::param('R3', 'margin')) {
+        if (
+            $applies('R3') && $top && $n >= self::param('R3', 'minn') && (int) $top->n >= self::param('R3', 'minlearners')
+                && ((float) $top->rate - $keyrate) * 100 >= self::param('R3', 'margin')
+        ) {
             $out[] = self::candidate('R3', 'critical', $s, $topev + ['keylabel' => $keylabel,
                 'keyrate' => round($keyrate, 4)]);
         }
-        if ($applies('R4') && $s->discrimination !== null && (int) $s->ndisc >= self::param('R4', 'minn')
+        if (
+            $applies('R4') && $s->discrimination !== null && (int) $s->ndisc >= self::param('R4', 'minn')
                 && (float) $s->discrimination >= 0 && (float) $s->discrimination * 100 < self::param('R4', 'maxdisc')
-                && $fac !== null && $fac >= self::param('R4', 'mincorrect') && $fac <= self::param('R4', 'maxcorrect')) {
+                && $fac !== null && $fac >= self::param('R4', 'mincorrect') && $fac <= self::param('R4', 'maxcorrect')
+        ) {
             $out[] = self::candidate('R4', 'medium', $s, ['disc' => round((float) $s->discrimination * 100, 1)]);
         }
         if ($applies('R5')) {
             $dead = [];
             if ($n >= self::param('R5', 'deadminn')) {
                 foreach ($opts as $o) {
-                    if (!(int) $o->iscorrect && (float) $o->rate * 100 < self::param('R5', 'deadrate')
-                            && strpos((string) $o->answerkey, 'r:') !== 0) {
+                    if (
+                        !(int) $o->iscorrect && (float) $o->rate * 100 < self::param('R5', 'deadrate')
+                            && strpos((string) $o->answerkey, 'r:') !== 0
+                    ) {
                         $dead[] = (string) $o->label;
                     }
                 }
@@ -261,18 +278,24 @@ class rules {
                 $out[] = self::candidate('R5', 'info', $s, ['easy' => $easy ? 1 : 0, 'dead' => $dead]);
             }
         }
-        if ($applies('R6') && $n >= self::param('R6', 'minn') && (int) $s->nomitted >= self::param('R6', 'minlearners')
-                && (int) $s->nomitted / max(1, $n) * 100 >= self::param('R6', 'blank')) {
+        if (
+            $applies('R6') && $n >= self::param('R6', 'minn') && (int) $s->nomitted >= self::param('R6', 'minlearners')
+                && (int) $s->nomitted / max(1, $n) * 100 >= self::param('R6', 'blank')
+        ) {
             $late = (int) $s->nslots > 0 && (int) $s->slot > 0.8 * (int) $s->nslots;
             $out[] = self::candidate('R6', $late ? 'high' : 'medium', $s, ['blank' => (int) $s->nomitted,
                 'blankrate' => round((int) $s->nomitted / max(1, $n), 4), 'late' => $late ? 1 : 0]);
         }
-        if ($applies('R9') && (int) $s->ncompleted >= self::param('R9', 'mincompleted')
-                && (int) $s->nqcfirst / max(1, (int) $s->ncompleted) * 100 < self::param('R9', 'minpass')) {
+        if (
+            $applies('R9') && (int) $s->ncompleted >= self::param('R9', 'mincompleted')
+                && (int) $s->nqcfirst / max(1, (int) $s->ncompleted) * 100 < self::param('R9', 'minpass')
+        ) {
             $out[] = self::candidate('R9', 'high', $s, ['completed' => (int) $s->ncompleted, 'qcfirst' => (int) $s->nqcfirst], 0);
         }
-        if ($applies('R10') && (int) $s->nreenc >= self::param('R10', 'minreenc')
-                && (int) $s->nrecovered / max(1, (int) $s->nreenc) * 100 < self::param('R10', 'minrecovered')) {
+        if (
+            $applies('R10') && (int) $s->nreenc >= self::param('R10', 'minreenc')
+                && (int) $s->nrecovered / max(1, (int) $s->nreenc) * 100 < self::param('R10', 'minrecovered')
+        ) {
             $out[] = self::candidate('R10', 'high', $s, ['reenc' => (int) $s->nreenc, 'recovered' => (int) $s->nrecovered], 0);
         }
         if ($applies('R12')) {

@@ -321,7 +321,8 @@
  * v1.1.1: Migrated before_footer callback from legacy lib.php function to new Moodle hook system
  *         (core\hook\output\before_footer_html_generation). Fixes deprecation warning on Moodle 4.4+.
  * v1.1.0: Global enable/disable toggle, quiz review banner, and show-on-review setting.
- * v1.0.1: Removed client-facing credit cost and batch size settings. Costs are now hardcoded (text=2, voiceover=+2, image=+4, batch=10).
+ * v1.0.1: Removed client-facing credit cost and batch size settings. Costs are now hardcoded
+ *         (text=2, voiceover=+2, image=+4, batch=10).
  *
  * @package    local_aiquizremedial
  * @copyright  2026 AI Grader

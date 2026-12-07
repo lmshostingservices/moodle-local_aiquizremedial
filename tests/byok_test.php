@@ -134,6 +134,8 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Only the parts still made by LMS Labs are charged.
+     *
+     * @covers \local_aiquizremedial\byok
      */
     public function test_units(): void {
         $this->assertTrue(byok::any());
@@ -149,6 +151,8 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A whole module on the site's own AI: the tutor lesson, narration and picture, with no credits and no LMS Labs.
+     *
+     * @covers \local_aiquizremedial\byok
      */
     public function test_module(): void {
         $this->answers = [$this->lesson()];
@@ -202,6 +206,8 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A lesson that fails the service's checks is repaired once, then the service's older explanation is used.
+     *
+     * @covers \local_aiquizremedial\byok
      */
     public function test_repair_then_older_format(): void {
         set_config('enablevoiceover', 0, 'local_aiquizremedial');
@@ -232,6 +238,8 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Translations keep every line break and get narration in that language.
+     *
+     * @covers \local_aiquizremedial\byok
      */
     public function test_translation(): void {
         $this->answers = [json_encode(['lines' => [['index' => 0, 'text' => 'Isolez d\'abord.'],
@@ -254,6 +262,8 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * When the site's AI fails, the module fails without charging anything.
+     *
+     * @covers \local_aiquizremedial\byok
      */
     public function test_failure(): void {
         $this->answers = [null, null, null];

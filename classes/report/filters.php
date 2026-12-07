@@ -24,7 +24,7 @@ use local_aiquizremedial\helper;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class filters {
     /** Every filter, in display order. */
@@ -104,8 +104,15 @@ class filters {
         $has = function ($f) use ($fields) {
             return in_array($f, $fields, true);
         };
-        $selectfield = function (string $name, string $label, array $opts, array $selected, string $placeholder,
-                bool $multiple = true, string $extra = '') {
+        $selectfield = function (
+            string $name,
+            string $label,
+            array $opts,
+            array $selected,
+            string $placeholder,
+            bool $multiple = true,
+            string $extra = ''
+) {
             $id = 'aiqr-f-' . $name;
             $html = html_writer::start_div('aiqr-filter-field');
             $html .= html_writer::tag('label', s($label), ['for' => $id, 'class' => 'aiqr-filter-label']);
@@ -137,8 +144,10 @@ class filters {
             return html_writer::div(
                 html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => 0]) .
                 html_writer::empty_tag(
-                    'input', ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'id' => $id,
-                    'class' => 'form-check-input'] + ($checked ? ['checked' => 'checked'] : [])) .
+                    'input',
+                    ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'id' => $id,
+                    'class' => 'form-check-input'] + ($checked ? ['checked' => 'checked'] : [])
+                ) .
                 html_writer::tag('label', s($label), ['for' => $id, 'class' => 'form-check-label']),
                 'form-check aiqr-filter-check'
             );
@@ -151,11 +160,16 @@ class filters {
             html_writer::span(get_string('filters', 'local_aiquizremedial'), 'aiqr-filters-title') .
             ($activecount ? html_writer::span(
                 get_string('filtersactive', 'local_aiquizremedial', $activecount),
-                'aiqr-pill aiqr-pill-active') : ''),
-            ['class' => 'card-header']);
+                'aiqr-pill aiqr-pill-active'
+            ) : ''),
+            ['class' => 'card-header']
+        );
         $html .= html_writer::start_tag(
-            'form', ['method' => 'get', 'action' => (new \moodle_url($q->script))->out(false),
-            'class' => 'card-body aiqr-filter-form', 'id' => 'aiqr-filter-form']);
+            'form',
+            ['method' => 'get', 'action' => (new \moodle_url($q->script))->out(false),
+            'class' => 'card-body aiqr-filter-form',
+            'id' => 'aiqr-filter-form']
+        );
         $hidden = ['courseid' => $q->courseid, 'view' => $q->view !== $q->defaultview ? $q->view : ''] + $hidden;
         foreach ($hidden as $n => $v) {
             if ($v) {
@@ -167,75 +181,135 @@ class filters {
         if ($has('search')) {
             $html .= html_writer::start_div('aiqr-filter-field aiqr-filter-wide');
             $html .= html_writer::tag(
-                'label', get_string('filter_search', 'local_aiquizremedial'), ['for' => 'aiqr-f-search',
-                'class' => 'aiqr-filter-label']);
+                'label',
+                get_string('filter_search', 'local_aiquizremedial'),
+                ['for' => 'aiqr-f-search',
+                'class' => 'aiqr-filter-label']
+            );
             $html .= html_writer::empty_tag(
-                'input', ['type' => 'search', 'name' => 'search', 'id' => 'aiqr-f-search', 'value' => $q->search,
-                'class' => 'form-control', 'placeholder' => get_string('filter_search_placeholder', 'local_aiquizremedial')]);
+                'input',
+                ['type' => 'search', 'name' => 'search', 'id' => 'aiqr-f-search', 'value' => $q->search,
+                'class' => 'form-control',
+                'placeholder' => get_string(
+                    'filter_search_placeholder',
+                    'local_aiquizremedial'
+                )]
+            );
             $html .= html_writer::end_div();
         }
         if (!$q->courseid && $has('category')) {
             $html .= $selectfield(
-                'category', get_string('category'), $options['category'], [$q->category],
-                get_string('filter_anycategory', 'local_aiquizremedial'), false,
-                $checkbox('subcats', get_string('filter_subcats', 'local_aiquizremedial'), $q->subcats));
+                'category',
+                get_string('category'),
+                $options['category'],
+                [$q->category],
+                get_string('filter_anycategory', 'local_aiquizremedial'),
+                false,
+                $checkbox('subcats', get_string('filter_subcats', 'local_aiquizremedial'), $q->subcats)
+            );
         }
         if (!$q->courseid && $has('course')) {
             $html .= $selectfield(
-                'course', get_string('course'), $options['course'], $q->courses,
-                get_string('filter_anycourse', 'local_aiquizremedial'));
+                'course',
+                get_string('course'),
+                $options['course'],
+                $q->courses,
+                get_string('filter_anycourse', 'local_aiquizremedial')
+            );
         }
         if ($has('cohort')) {
             $html .= $selectfield(
-                'cohort', get_string('cohort', 'cohort'), $options['cohort'], $q->cohorts,
-                get_string('filter_anycohort', 'local_aiquizremedial'));
+                'cohort',
+                get_string('cohort', 'cohort'),
+                $options['cohort'],
+                $q->cohorts,
+                get_string('filter_anycohort', 'local_aiquizremedial')
+            );
         }
         if ($has('group')) {
             $html .= $selectfield(
-                'grp', get_string('group'), $options['group'], $q->groups,
-                get_string('filter_anygroup', 'local_aiquizremedial'));
+                'grp',
+                get_string('group'),
+                $options['group'],
+                $q->groups,
+                get_string('filter_anygroup', 'local_aiquizremedial')
+            );
         }
         if ($has('teacher')) {
             $html .= $selectfield(
-                'teacher', get_string('filter_teacher', 'local_aiquizremedial'), $options['teacher'], $q->teachers,
-                get_string('filter_anyteacher', 'local_aiquizremedial'), true,
-                $checkbox('teachergroups', get_string('filter_teachergroups', 'local_aiquizremedial'), $q->teachergroups));
+                'teacher',
+                get_string('filter_teacher', 'local_aiquizremedial'),
+                $options['teacher'],
+                $q->teachers,
+                get_string('filter_anyteacher', 'local_aiquizremedial'),
+                true,
+                $checkbox('teachergroups', get_string('filter_teachergroups', 'local_aiquizremedial'), $q->teachergroups)
+            );
         }
         if ($has('source') && helper::kc_installed()) {
             $html .= $selectfield(
-                'source', get_string('filter_source', 'local_aiquizremedial'), self::source_labels(), $q->sources,
-                get_string('filter_anysource', 'local_aiquizremedial'));
+                'source',
+                get_string('filter_source', 'local_aiquizremedial'),
+                self::source_labels(),
+                $q->sources,
+                get_string('filter_anysource', 'local_aiquizremedial')
+            );
         }
         if ($has('activity')) {
             $html .= $selectfield(
-                'activity', get_string('col_activity', 'local_aiquizremedial'), $options['activity'], $q->activities,
-                get_string('filter_anyactivity', 'local_aiquizremedial'));
+                'activity',
+                get_string('col_activity', 'local_aiquizremedial'),
+                $options['activity'],
+                $q->activities,
+                get_string('filter_anyactivity', 'local_aiquizremedial')
+            );
         }
         if ($has('student')) {
             $html .= $selectfield(
-                'student', get_string('col_student', 'local_aiquizremedial'), $options['student'], $q->students,
-                get_string('filter_anystudent', 'local_aiquizremedial'));
+                'student',
+                get_string('col_student', 'local_aiquizremedial'),
+                $options['student'],
+                $q->students,
+                get_string('filter_anystudent', 'local_aiquizremedial')
+            );
         }
         if ($has('status')) {
             $html .= $selectfield(
-                'status', get_string('status_label', 'local_aiquizremedial'), self::status_labels(), $q->statuses,
-                get_string('filter_anystatus', 'local_aiquizremedial'));
+                'status',
+                get_string('status_label', 'local_aiquizremedial'),
+                self::status_labels(),
+                $q->statuses,
+                get_string('filter_anystatus', 'local_aiquizremedial')
+            );
         }
         if ($has('dates')) {
             $html .= html_writer::start_div('aiqr-filter-field');
             $html .= html_writer::tag(
-                'label', get_string('filter_dates', 'local_aiquizremedial'), ['class' => 'aiqr-filter-label',
-                'for' => 'aiqr-f-datefrom']);
+                'label',
+                get_string('filter_dates', 'local_aiquizremedial'),
+                ['class' => 'aiqr-filter-label',
+                'for' => 'aiqr-f-datefrom']
+            );
             $html .= html_writer::start_div('aiqr-filter-daterow');
             $html .= html_writer::empty_tag(
-                'input', ['type' => 'date', 'name' => 'datefrom', 'id' => 'aiqr-f-datefrom',
+                'input',
+                ['type' => 'date', 'name' => 'datefrom', 'id' => 'aiqr-f-datefrom',
                 'value' => $q->datefrom, 'class' => 'form-control',
-                'aria-label' => get_string('filter_datefrom', 'local_aiquizremedial')]);
+                'aria-label' => get_string(
+                    'filter_datefrom',
+                    'local_aiquizremedial'
+                )]
+            );
             $html .= html_writer::span('–', 'aiqr-filter-dash');
             $html .= html_writer::empty_tag(
-                'input', ['type' => 'date', 'name' => 'dateto', 'id' => 'aiqr-f-dateto',
+                'input',
+                ['type' => 'date', 'name' => 'dateto', 'id' => 'aiqr-f-dateto',
                 'value' => $q->dateto, 'class' => 'form-control',
-                'aria-label' => get_string('filter_dateto', 'local_aiquizremedial')]);
+                'aria-label' => get_string(
+                    'filter_dateto',
+                    'local_aiquizremedial'
+                )]
+            );
             $html .= html_writer::end_div();
             $html .= html_writer::end_div();
         }
@@ -243,21 +317,35 @@ class filters {
             $ppopts = array_combine(report_query::PERPAGE, report_query::PERPAGE);
             $html .= html_writer::start_div('aiqr-filter-field');
             $html .= html_writer::tag(
-                'label', get_string('filter_perpage', 'local_aiquizremedial'), ['for' => 'aiqr-f-perpage',
-                'class' => 'aiqr-filter-label']);
+                'label',
+                get_string('filter_perpage', 'local_aiquizremedial'),
+                ['for' => 'aiqr-f-perpage',
+                'class' => 'aiqr-filter-label']
+            );
             $html .= html_writer::select(
-                $ppopts, 'perpage', $q->perpage, false, ['id' => 'aiqr-f-perpage',
-                'class' => 'form-select custom-select']);
+                $ppopts,
+                'perpage',
+                $q->perpage,
+                false,
+                ['id' => 'aiqr-f-perpage',
+                'class' => 'form-select custom-select']
+            );
             $html .= html_writer::end_div();
         }
         $html .= html_writer::end_div(); // Grid.
 
         $html .= html_writer::start_div('aiqr-filter-actions');
         $html .= html_writer::tag(
-            'button', get_string('filter_apply', 'local_aiquizremedial'), ['type' => 'submit',
-            'class' => 'btn btn-primary']);
-        $html .= html_writer::link(self::reset_url($q), get_string('filter_reset', 'local_aiquizremedial'),
-            ['class' => 'btn btn-outline-secondary']);
+            'button',
+            get_string('filter_apply', 'local_aiquizremedial'),
+            ['type' => 'submit',
+            'class' => 'btn btn-primary']
+        );
+        $html .= html_writer::link(
+            self::reset_url($q),
+            get_string('filter_reset', 'local_aiquizremedial'),
+            ['class' => 'btn btn-outline-secondary']
+        );
         $html .= html_writer::end_div();
         $html .= html_writer::end_tag('form');
         $html .= html_writer::end_tag('details');
@@ -268,9 +356,12 @@ class filters {
                 continue;
             }
             $PAGE->requires->js_call_amd(
-                'core/form-autocomplete', 'enhance', ['#aiqr-f-' . $name, false, false,
+                'core/form-autocomplete',
+                'enhance',
+                ['#aiqr-f-' . $name, false, false,
                 get_string('filter_typetosearch', 'local_aiquizremedial'), false, true,
-                get_string('filter_noselection', 'local_aiquizremedial')]);
+                get_string('filter_noselection', 'local_aiquizremedial')]
+            );
         }
         return $html;
     }
@@ -290,9 +381,11 @@ class filters {
         $chip = function (string $label, string $value, array $override) use ($q) {
             $url = $q->url($override + ['page' => null]);
             return html_writer::link(
-                $url, html_writer::span(s($label) . ': ', 'aiqr-chip-label') . s($value) .
+                $url,
+                html_writer::span(s($label) . ': ', 'aiqr-chip-label') . s($value) .
                 html_writer::span('×', 'aiqr-chip-x', ['aria-hidden' => 'true']),
-                ['class' => 'aiqr-chip', 'title' => get_string('filter_remove', 'local_aiquizremedial')]);
+                ['class' => 'aiqr-chip', 'title' => get_string('filter_remove', 'local_aiquizremedial')]
+            );
         };
         $multichips = function (string $key, string $label, array $values, array $opts) use ($chip) {
             $out = [];
@@ -307,8 +400,11 @@ class filters {
         }
         if ($q->category) {
             $chips[] = $chip(
-                get_string('category'), ($options['category'][$q->category] ?? $q->category) .
-                ($q->subcats ? ' ' . get_string('filter_andsubcats', 'local_aiquizremedial') : ''), ['category' => null]);
+                get_string('category'),
+                ($options['category'][$q->category] ?? $q->category) .
+                ($q->subcats ? ' ' . get_string('filter_andsubcats', 'local_aiquizremedial') : ''),
+                ['category' => null]
+            );
         }
         $chips = array_merge(
             $chips,
@@ -332,9 +428,13 @@ class filters {
         }
         return html_writer::div(
             implode('', $chips) .
-            html_writer::link(self::reset_url($q), get_string('filter_clearall', 'local_aiquizremedial'),
-                ['class' => 'aiqr-chip-clear']),
-            'aiqr-chips');
+            html_writer::link(
+                self::reset_url($q),
+                get_string('filter_clearall', 'local_aiquizremedial'),
+                ['class' => 'aiqr-chip-clear']
+            ),
+            'aiqr-chips'
+        );
     }
 
     /**

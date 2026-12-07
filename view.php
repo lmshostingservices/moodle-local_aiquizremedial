@@ -19,13 +19,13 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once('../../config.php');
 
 $moduleid = required_param('moduleid', PARAM_INT);
-$userid   = optional_param('userid',   0, PARAM_INT); // Passed when teacher opens from teacher view.
+$userid   = optional_param('userid', 0, PARAM_INT); // Passed when teacher opens from teacher view.
 // FIX-RL-FILTER-PERSIST (v1.2.44): teacher filter context — passed through from
 // index.php so the same filter panel can be rendered here and so "Back to My
 // Modules" returns the teacher to the filtered list instead of the unfiltered overview.
@@ -89,9 +89,9 @@ $feedback = json_decode($module->feedback_json, true);
 $sourcetype = $job->sourcetype ?? 'quiz';
 
 $activityname = '';
-$originalQuestionText = '';
-$questionTextFormatted = false;
-$studentResponseText  = '';
+$originalquestiontext = '';
+$questiontextformatted = false;
+$studentresponsetext  = '';
 
 if ($sourcetype === 'knowledgecheck' && \local_aiquizremedial\helper::kc_installed()) {
     // Load activity name from the KC table.
@@ -104,10 +104,10 @@ if ($sourcetype === 'knowledgecheck' && \local_aiquizremedial\helper::kc_install
     if (!empty($job->questionid) && !empty($job->attemptid)) {
         try {
             $kcquestion = $DB->get_record('aiknowledgecheck_questions', ['id' => $job->questionid]);
-            $kcattempt  = $DB->get_record('aiknowledgecheck_attempts',  ['id' => $job->attemptid]);
+            $kcattempt  = $DB->get_record('aiknowledgecheck_attempts', ['id' => $job->attemptid]);
 
             if ($kcquestion) {
-                $originalQuestionText = (string) ($kcquestion->questiontext ?? '');
+                $originalquestiontext = (string) ($kcquestion->questiontext ?? '');
             }
             if ($kcquestion && $kcattempt) {
                 $answers = json_decode($kcattempt->answers, true) ?: [];
@@ -117,14 +117,15 @@ if ($sourcetype === 'knowledgecheck' && \local_aiquizremedial\helper::kc_install
                     // KC DB columns are 1-indexed: answer1..answer4.
                     // Old guard "$studentIndex1 >= 1" wrongly skipped option 0 and
                     // had an off-by-one for all other options.
-                    $studentIndex0 = (int) ($ans['answer'] ?? -1);
-                    if ($studentIndex0 >= 0 && $studentIndex0 <= 4) {
-                        $studentResponseText = (string) ($kcquestion->{'answer' . ($studentIndex0 + 1)} ?? '');
+                    $studentindex0 = (int) ($ans['answer'] ?? -1);
+                    if ($studentindex0 >= 0 && $studentindex0 <= 4) {
+                        $studentresponsetext = (string) ($kcquestion->{'answer' . ($studentindex0 + 1)} ?? '');
                     }
                 }
             }
         } catch (\Throwable $e) {
             // Silently continue if KC data is unavailable.
+            unset($e);
         }
     }
 } else if ($sourcetype !== 'knowledgecheck') {
@@ -147,18 +148,19 @@ if ($sourcetype === 'knowledgecheck' && \local_aiquizremedial\helper::kc_install
                         // Version 1.4.1: format through the question engine so @@PLUGINFILE@@ image
                         // links in the question resolve (raw format_text() left them broken).
                         try {
-                            $originalQuestionText = $qa->get_question()->format_questiontext($qa);
-                            $questionTextFormatted = true;
+                            $originalquestiontext = $qa->get_question()->format_questiontext($qa);
+                            $questiontextformatted = true;
                         } catch (\Throwable $e) {
-                            $originalQuestionText = $qa->get_question()->questiontext ?? '';
+                            $originalquestiontext = $qa->get_question()->questiontext ?? '';
                         }
-                        $studentResponseText  = $qa->get_response_summary();
+                        $studentresponsetext  = $qa->get_response_summary();
                         break;
                     }
                 }
             }
         } catch (\Throwable $e) {
             // Silently continue if question data is unavailable.
+            unset($e);
         }
     }
 }
@@ -183,8 +185,12 @@ echo $OUTPUT->header();
 // returned list.
 $backparams = ['courseid' => $job->courseid];
 if ($filterquizid > 0 || $filteruserid > 0) {
-    if ($filterquizid > 0) { $backparams['quizid']       = $filterquizid; }
-    if ($filteruserid > 0) { $backparams['filteruserid'] = $filteruserid; }
+    if ($filterquizid > 0) {
+        $backparams['quizid']       = $filterquizid;
+    }
+    if ($filteruserid > 0) {
+        $backparams['filteruserid'] = $filteruserid;
+    }
 } else if ($userid > 0 && (int) $job->userid !== (int) $USER->id) {
     // Single-student deep-link (no broader filter active) — keep the original behaviour.
     $backparams['userid']    = (int) $job->userid;
@@ -196,7 +202,11 @@ $backurl = new moodle_url('/local/aiquizremedial/index.php', $backparams);
 if ($returnurl !== '' && has_capability('local/aiquizremedial:viewall', $context)) {
     $backurl = new moodle_url($returnurl);
 }
-echo html_writer::link($backurl, get_string('backtomymodules', 'local_aiquizremedial'), ['class' => 'btn btn-secondary btn-sm mb-3 mr-2']);
+echo html_writer::link(
+    $backurl,
+    get_string('backtomymodules', 'local_aiquizremedial'),
+    ['class' => 'btn btn-secondary btn-sm mb-3 mr-2']
+);
 
 // Back to Quiz / Activity button.
 $activityurl = null;
@@ -213,6 +223,7 @@ if ($sourcetype === 'knowledgecheck' && !empty($job->kcid) && \local_aiquizremed
         }
     } catch (\Throwable $e) {
         // Silently continue if lookup fails.
+        unset($e);
     }
 } else if (!empty($job->quizid)) {
     $activityurl = new moodle_url('/mod/quiz/view.php', ['q' => $job->quizid]);
@@ -229,35 +240,40 @@ echo html_writer::tag('h2', get_string('fixmodule_heading', 'local_aiquizremedia
 
 if (!empty($activityname)) {
     echo html_writer::tag(
-        'p', get_string(
-        $sourcetype === 'knowledgecheck' ? 'fromkc' : 'fromquiz', 'local_aiquizremedial',
-        $activityname), ['class' => 'text-muted']);
+        'p',
+        get_string(
+            $sourcetype === 'knowledgecheck' ? 'fromkc' : 'fromquiz',
+            'local_aiquizremedial',
+            $activityname
+        ),
+        ['class' => 'text-muted']
+    );
 }
 
 // Replace [[N]] placeholders (Select Missing Words question type) with a visible blank
 // so students see ___ instead of [[1]], [[2]], etc.
-$originalQuestionText = preg_replace('/\[\[\d+\]\]/', '___', $originalQuestionText);
+$originalquestiontext = preg_replace('/\[\[\d+\]\]/', '___', $originalquestiontext);
 
 // Section 0: Your answer — show the original question and what the student selected.
-if (!empty($originalQuestionText) || !empty($studentResponseText)) {
+if (!empty($originalquestiontext) || !empty($studentresponsetext)) {
     echo html_writer::start_div('card mb-3 aiqr-section-card aiqr-your-answer-card');
     echo html_writer::start_div('card-body');
     echo html_writer::tag('h4', get_string('youranswer_heading', 'local_aiquizremedial'));
-    if (!empty($originalQuestionText)) {
+    if (!empty($originalquestiontext)) {
         echo html_writer::div(
-            $questionTextFormatted ? $originalQuestionText
-                : format_text(str_replace('@@PLUGINFILE@@/', '', $originalQuestionText), FORMAT_HTML),
+            $questiontextformatted ? $originalquestiontext
+                : format_text(str_replace('@@PLUGINFILE@@/', '', $originalquestiontext), FORMAT_HTML),
             'aiqr-original-question'
         );
     }
-    if (!empty($studentResponseText)) {
+    if (!empty($studentresponsetext)) {
         echo html_writer::start_div('aiqr-student-response');
         echo html_writer::tag(
             'span',
             get_string('youselected_label', 'local_aiquizremedial'),
             ['class' => 'aiqr-student-response-label']
         );
-        echo html_writer::tag('span', s($studentResponseText), ['class' => 'aiqr-student-response-value']);
+        echo html_writer::tag('span', s($studentresponsetext), ['class' => 'aiqr-student-response-value']);
         echo html_writer::end_div();
     }
     echo html_writer::end_div();
@@ -270,36 +286,36 @@ if (!empty($originalQuestionText) || !empty($studentResponseText)) {
 $lessondata = !empty($module->lesson_json)
     ? \local_aiquizremedial\lesson::normalise(json_decode($module->lesson_json, true))
     : null;
-$translationsData = !empty($module->translations_json) ? (json_decode($module->translations_json, true) ?: []) : [];
+$translationsdata = !empty($module->translations_json) ? (json_decode($module->translations_json, true) ?: []) : [];
 $imageurl = !empty($module->explain_image_url) ? $module->explain_image_url : null;
-$hasAudio = !empty($module->explain_audio_url);
-$hasTranslations = !empty($translationsData);
+$hasaudio = !empty($module->explain_audio_url);
+$hastranslations = !empty($translationsdata);
 
 // FIX-RL-VOICEOVER-PLAYBACK: default 'manual'; teachers never auto-play.
 $voiceoverplayback = get_config('local_aiquizremedial', 'voiceoverplayback') ?: 'manual';
-$autoplayEnabled   = !$teacherview && ($voiceoverplayback === 'auto');
+$autoplayenabled   = !$teacherview && ($voiceoverplayback === 'auto');
 
 echo html_writer::start_tag('div', ['class' => 'aiqr-lesson', 'id' => 'aiqr-lesson']);
 
-if ($hasAudio || $hasTranslations) {
+if ($hasaudio || $hastranslations) {
     echo html_writer::start_div('aiqr-media-bar');
-    if ($hasAudio) {
+    if ($hasaudio) {
         echo html_writer::span(get_string('listen_label', 'local_aiquizremedial'), 'aiqr-media-label');
-        $audioAttrs = [
+        $audioattrs = [
             'controls' => 'controls',
             'src'      => $module->explain_audio_url,
             'class'    => 'aiqr-audio-player',
             'id'       => 'aiqr-audio-main',
             'preload'  => 'metadata',
         ];
-        if ($autoplayEnabled) {
-            $audioAttrs['autoplay'] = 'autoplay';
+        if ($autoplayenabled) {
+            $audioattrs['autoplay'] = 'autoplay';
         }
-        echo html_writer::tag('audio', '', $audioAttrs);
+        echo html_writer::tag('audio', '', $audioattrs);
     }
-    if ($hasTranslations) {
+    if ($hastranslations) {
         $langoptions = ['en' => get_string('lang_english', 'local_aiquizremedial')];
-        foreach (array_keys($translationsData) as $code) {
+        foreach (array_keys($translationsdata) as $code) {
             $langoptions[$code] = get_string_manager()->string_exists('lang_' . $code, 'local_aiquizremedial')
                 ? get_string('lang_' . $code, 'local_aiquizremedial') : strtoupper($code);
         }
@@ -320,7 +336,7 @@ echo html_writer::end_div();
 
 // Translated blocks (hidden until chosen).
 $audiomap = ['en' => (string) ($module->explain_audio_url ?? '')];
-foreach ($translationsData as $code => $t) {
+foreach ($translationsdata as $code => $t) {
     $code = clean_param($code, PARAM_ALPHANUMEXT);
     $audiomap[$code] = (string) ($t['audio_url'] ?? '');
     $tlesson = ($lessondata && !empty($t['lesson'])) ? \local_aiquizremedial\lesson::normalise($t['lesson']) : null;
@@ -333,8 +349,10 @@ foreach ($translationsData as $code => $t) {
 echo html_writer::end_tag('div');
 
 // Version 1.4.1: image status for teachers (never shown to learners).
-if (has_capability('local/aiquizremedial:viewall', $context)
-        && \local_aiquizremedial\credit_calculator::is_images_enabled()) {
+if (
+    has_capability('local/aiquizremedial:viewall', $context)
+        && \local_aiquizremedial\credit_calculator::is_images_enabled()
+) {
     $notes = [];
     $imgstatus = (string) ($module->image_status ?? '');
     if (empty($module->explain_image_url) && in_array($imgstatus, ['', 'retry', 'failed', 'rejected'], true)) {
@@ -354,18 +372,20 @@ if (has_capability('local/aiquizremedial:viewall', $context)
     }
     if (!empty($module->explain_image_url) && !empty($prov['model'])) {
         $notes[] = get_string(
-            'imagestatus_provenance', 'local_aiquizremedial',
-            (object) ['model' => s($prov['model']), 'mode' => s($prov['promptMode'] ?? '')]);
+            'imagestatus_provenance',
+            'local_aiquizremedial',
+            (object) ['model' => s($prov['model']), 'mode' => s($prov['promptMode'] ?? '')]
+        );
     }
     if ($notes) {
         echo html_writer::div(implode('<br>', $notes), 'aiqr-image-status');
     }
 }
 
-if ($hasTranslations) {
+if ($hastranslations) {
     echo html_writer::script('(function (){
   var audio = ' . json_encode($audiomap, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';
-  var autoplay = ' . ($autoplayEnabled ? 'true' : 'false') . ';
+  var autoplay = ' . ($autoplayenabled ? 'true' : 'false') . ';
   var sel = document.getElementById("aiqr-lang-select");
   if (!sel) { return; }
   sel.addEventListener("change", function () {
@@ -393,7 +413,9 @@ if ($teacherview) {
     // written by the generator and used by submit.php is 'correct_index'. The mismatch
     // meant $correctindex was always -1, so no option was ever highlighted as correct
     // in the teacher review panel.
-    $correctindex = isset($check['correct_index']) ? (int) $check['correct_index'] : (isset($check['correct']) ? (int) $check['correct'] : -1);
+    $correctindex = isset($check['correct_index'])
+        ? (int) $check['correct_index']
+        : (isset($check['correct']) ? (int) $check['correct'] : -1);
     $options = $check['options'] ?? [];
 
     echo html_writer::start_div('card mb-3 aiqr-section-card');

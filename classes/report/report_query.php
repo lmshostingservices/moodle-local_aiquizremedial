@@ -32,7 +32,7 @@ use local_aiquizremedial\helper;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class report_query {
     /** Learner-facing statuses. */
@@ -107,8 +107,11 @@ class report_query {
      * @param string $script
      * @return self
      */
-    public static function from_request(array $views = ['modules', 'students'], string $defaultview = 'modules',
-            string $script = '/local/aiquizremedial/report.php'): self {
+    public static function from_request(
+        array $views = ['modules', 'students'],
+        string $defaultview = 'modules',
+        string $script = '/local/aiquizremedial/report.php'
+    ): self {
         $q = new self();
         $q->defaultview = $defaultview;
         $q->script = $script;
@@ -123,14 +126,18 @@ class report_query {
         $q->teachergroups = (bool) optional_param('teachergroups', 0, PARAM_BOOL);
         $q->sources    = array_values(
             array_intersect(
-            optional_param_array('source', [], PARAM_ALPHA),
-            ['quiz', 'knowledgecheck']));
+                optional_param_array('source', [], PARAM_ALPHA),
+                ['quiz', 'knowledgecheck']
+            )
+        );
         $q->activities = array_values(
             array_filter(
-            optional_param_array('activity', [], PARAM_ALPHANUMEXT),
-            function ($a) {
-                return (bool) preg_match('/^(quiz|kc)-\d+$/', $a);
-            }));
+                optional_param_array('activity', [], PARAM_ALPHANUMEXT),
+                function ($a) {
+                    return (bool) preg_match('/^(quiz|kc)-\d+$/', $a);
+                }
+            )
+        );
         $q->students   = self::ints(optional_param_array('student', [], PARAM_INT));
         $q->statuses   = array_values(array_intersect(optional_param_array('status', [], PARAM_ALPHA), self::STATUSES));
         $q->datefrom   = self::date(optional_param('datefrom', '', PARAM_ALPHANUMEXT));
@@ -207,7 +214,8 @@ class report_query {
                 if ($ctx && !has_capability('moodle/site:accessallgroups', $ctx)) {
                     $this->grouprestricted[(int) $cid] = array_map(
                         'intval',
-                        array_keys(groups_get_all_groups($cid, $USER->id)));
+                        array_keys(groups_get_all_groups($cid, $USER->id))
+                    );
                 }
             }
         }
@@ -555,7 +563,9 @@ class report_query {
      */
     public static function module_fields(): string {
         $userfields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
-        $kc = helper::kc_installed() ? 'kc.name AS kcname, kq.questiontext AS kcquestiontext,' : 'NULL AS kcname, NULL AS kcquestiontext,';
+        $kc = helper::kc_installed()
+            ? 'kc.name AS kcname, kq.questiontext AS kcquestiontext,'
+            : 'NULL AS kcname, NULL AS kcquestiontext,';
         return "j.id AS jobid, j.userid, j.courseid, j.quizid, j.kcid, j.attemptid, j.questionid, j.sourcetype,
                 j.status AS jobstatus, j.errormsg, j.retries, j.timecreated,
                 m.id AS moduleid, m.credits_used, m.image_status, m.image_error, m.explain_image_url,
@@ -720,7 +730,7 @@ class report_query {
         return array_map('intval', $DB->get_fieldset_sql($sql, $params));
     }
 
-    // ---------------------------------------------------------------- Option lists.
+    // Option lists.
 
     /**
      * Jobs in scope (for option lists), ignoring the given filters.
@@ -731,8 +741,12 @@ class report_query {
     protected function option_where(array $skip): array {
         return $this->where(
             array_merge(
-            $skip, ['status', 'date', 'search', 'attempt', 'student', 'cohort', 'group',
-            'teacher', 'activity']));
+                $skip,
+                ['status', 'date', 'search', 'attempt', 'student', 'cohort', 'group',
+                'teacher',
+                'activity']
+            )
+        );
     }
 
     /**
@@ -895,7 +909,7 @@ class report_query {
         return $out;
     }
 
-    // ---------------------------------------------------------------- URLs.
+    // URLs.
 
     /**
      * URL parameters representing the current filter state.
@@ -971,7 +985,8 @@ class report_query {
      */
     public function active_count(): int {
         return (int) (bool) $this->category + count($this->courses) + count($this->cohorts) + count($this->groups)
-            + count($this->teachers) + count($this->sources) + count($this->activities) + count($this->students) + count($this->statuses)
+            + count($this->teachers) + count($this->sources) + count($this->activities)
+            + count($this->students) + count($this->statuses)
             + (int) ($this->datefrom !== '') + (int) ($this->dateto !== '') + (int) ($this->search !== '')
             + (int) (bool) $this->attemptid;
     }

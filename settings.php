@@ -19,7 +19,7 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -97,18 +97,24 @@ if ($hassiteconfig) {
         $centralsiteid = function_exists('local_aiconfig_get_siteid') ? local_aiconfig_get_siteid() : '';
         $centralapikey = function_exists('local_aiconfig_get_apikey') ? local_aiconfig_get_apikey() : '';
         if (!empty($centralsiteid) && !empty($centralapikey)) {
-            $centralconfigstatus = '<div style="background:#d4edda;border:1px solid #c3e6cb;padding:10px 14px;border-radius:4px;margin-bottom:12px;">'
-                . '<strong>&#10004; Central Config active</strong> &mdash; Site ID and API Key are being provided by AI Grader Central Config (<code>local_aiconfig</code>). '
+            $centralconfigstatus = '<div style="background:#d4edda;border:1px solid #c3e6cb;padding:10px 14px;'
+                . 'border-radius:4px;margin-bottom:12px;">'
+                . '<strong>&#10004; Central Config active</strong> &mdash; Site ID and API Key are being provided by '
+                . 'AI Grader Central Config (<code>local_aiconfig</code>). '
                 . 'The fields below are optional overrides.</div>';
         } else {
-            $centralconfigstatus = '<div style="background:#fff3cd;border:1px solid #ffeaa7;padding:10px 14px;border-radius:4px;margin-bottom:12px;">'
-                . '<strong>&#9888; Central Config installed but incomplete</strong> &mdash; Please configure Site ID and API Key in '
+            $centralconfigstatus = '<div style="background:#fff3cd;border:1px solid #ffeaa7;padding:10px 14px;'
+                . 'border-radius:4px;margin-bottom:12px;">'
+                . '<strong>&#9888; Central Config installed but incomplete</strong> &mdash; '
+                . 'Please configure Site ID and API Key in '
                 . '<a href="' . $CFG->wwwroot . '/admin/settings.php?section=local_aiconfig">AI Grader Central Config</a>, '
                 . 'or enter them below as local overrides.</div>';
         }
     } else {
-        $centralconfigstatus = '<div style="background:#f8f9fa;border:1px solid #dee2e6;padding:10px 14px;border-radius:4px;margin-bottom:12px;">'
-            . '<strong>Central Config not installed</strong> &mdash; Install <a href="' . $CFG->wwwroot . '/admin/search.php#local_aiconfig">AI Grader Central Config</a> '
+        $centralconfigstatus = '<div style="background:#f8f9fa;border:1px solid #dee2e6;padding:10px 14px;'
+            . 'border-radius:4px;margin-bottom:12px;">'
+            . '<strong>Central Config not installed</strong> &mdash; Install <a href="' . $CFG->wwwroot
+            . '/admin/search.php#local_aiconfig">AI Grader Central Config</a> '
             . 'to share Site ID and API Key across all AI Grader plugins, or enter them below.</div>';
     }
 
@@ -171,7 +177,7 @@ if ($hassiteconfig) {
         'manual',
         [
             'manual' => get_string('voiceoverplayback_manual', 'local_aiquizremedial'),
-            'auto'   => get_string('voiceoverplayback_auto',   'local_aiquizremedial'),
+            'auto'   => get_string('voiceoverplayback_auto', 'local_aiquizremedial'),
         ]
     ));
 

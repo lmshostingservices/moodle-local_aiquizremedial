@@ -21,7 +21,7 @@ namespace local_aiquizremedial;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class helper {
     /** Failed question jobs are retried automatically this many times. */
@@ -113,8 +113,13 @@ class helper {
      * @param int $kcid 0 = any (AI Knowledge Check instance)
      * @return \stdClass {total, ready, outstanding, complete, generating, failed, pendingumbrellas}
      */
-    public static function learner_summary(int $userid, int $courseid = 0, int $quizid = 0, int $attemptid = 0,
-            int $kcid = 0): \stdClass {
+    public static function learner_summary(
+        int $userid,
+        int $courseid = 0,
+        int $quizid = 0,
+        int $attemptid = 0,
+        int $kcid = 0
+    ): \stdClass {
         global $DB;
 
         $where = ['j.userid = :userid'];

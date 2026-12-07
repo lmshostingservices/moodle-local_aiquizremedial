@@ -30,7 +30,7 @@ use local_aiquizremedial\report\report_query;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class query {
     /** Smallest group of learners shown anywhere on the page. */
@@ -173,7 +173,7 @@ class query {
         return (bool) ($q->cohorts || $q->groups || $q->teachers || $q->students || $q->search !== '');
     }
 
-    // ---------------------------------------------------------------- Headline numbers.
+    // Headline numbers.
 
     /**
      * Headline numbers with the previous period for comparison.
@@ -248,7 +248,9 @@ class query {
             [$ksql, $kparams] = $this->qkey_in($flagged);
             $out[$k]['affected'] = (int) $DB->count_records_sql(
                 "SELECT COUNT(DISTINCT r.userid) " . report_query::resp_from() . "
-                  WHERE $where AND r.iscorrect = 0 AND $ksql", $params + $kparams);
+                  WHERE $where AND r.iscorrect = 0 AND $ksql",
+                $params + $kparams
+            );
         }
         return $out;
     }
@@ -284,7 +286,7 @@ class query {
         return ['(' . implode(' OR ', $or) . ')', $params];
     }
 
-    // ---------------------------------------------------------------- Problem questions.
+    // Problem questions.
 
     /**
      * Every question in view with live figures, ranked by learners wrong × how hard.
@@ -303,7 +305,9 @@ class query {
                     MAX(r.questionid) AS questionid, MAX(r.slot) AS slot, MAX(r.nslots) AS nslots
                " . report_query::resp_from() . "
               WHERE $where
-           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid", $params);
+           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid",
+            $params
+        );
         $out = [];
         foreach ($rows as $r) {
             $r->n = (int) $r->n;
@@ -342,7 +346,9 @@ class query {
             "SELECT " . $this->qkey_sql() . " AS k, r.answerkey, MAX(r.answerlabel) AS label, COUNT(1) AS n
                " . report_query::resp_from() . "
               WHERE $where AND $ksql AND r.iscorrect = 0 AND r.omitted = 0 AND r.answerkey IS NOT NULL
-           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid, r.answerkey", $params + $kparams);
+           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid, r.answerkey",
+            $params + $kparams
+        );
         foreach ($answers as $a) {
             $row = $top[$a->k];
             if (!isset($row->topwrong) || (int) $a->n > $row->topwrong->n) {
@@ -365,8 +371,10 @@ class query {
             }
             $row->actions = [];
             foreach ($live as $act) {
-                if ((int) $act->courseid === (int) $c && $act->sourcetype === $s && (int) $act->activityid === (int) $a
-                        && (int) $act->qbeid === (int) $b) {
+                if (
+                    (int) $act->courseid === (int) $c && $act->sourcetype === $s && (int) $act->activityid === (int) $a
+                        && (int) $act->qbeid === (int) $b
+                ) {
                     $row->actions[] = $act;
                 }
             }
@@ -374,7 +382,7 @@ class query {
         return $top;
     }
 
-    // ---------------------------------------------------------------- Heatmap and groups.
+    // Heatmap and groups.
 
     /**
      * Groups of a course the viewer may see, with at least MINCELL learners in view.
@@ -423,7 +431,9 @@ class query {
                " . report_query::resp_from() . "
                JOIN {groups_members} gm ON gm.userid = r.userid AND gm.groupid $gsql
               WHERE $where AND $ksql
-           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid, gm.groupid", $params + $kparams + $gparams);
+           GROUP BY r.courseid, r.sourcetype, r.activityid, r.qbeid, gm.groupid",
+            $params + $kparams + $gparams
+        );
         $cells = [];
         $colsn = [];
         foreach ($rs as $r) {
@@ -462,7 +472,9 @@ class query {
                " . report_query::resp_from() . "
                JOIN {groups_members} gm ON gm.userid = r.userid AND gm.groupid $gsql
               WHERE $where AND r.courseid = :$cp
-           GROUP BY gm.groupid, r.userid", $params + $gparams);
+           GROUP BY gm.groupid, r.userid",
+            $params + $gparams
+        );
         $per = [];
         foreach ($rs as $r) {
             $per[(int) $r->groupid][] = (float) $r->s / max(1, (int) $r->n);
@@ -477,7 +489,9 @@ class query {
             "SELECT r.userid, COUNT(1) AS n, SUM(r.fraction) AS s
                " . report_query::resp_from() . "
               WHERE $where2 AND r.courseid = :$cp2
-           GROUP BY r.userid", $params2);
+           GROUP BY r.userid",
+            $params2
+        );
         $out = [];
         $overall = array_map(function ($r) {
             return (float) $r->s / max(1, (int) $r->n);
@@ -531,7 +545,7 @@ class query {
         return 2;
     }
 
-    // ---------------------------------------------------------------- Scatter.
+    // Scatter.
 
     /**
      * Difficulty vs discrimination for quiz questions in view (nightly figures, whole class).
@@ -551,11 +565,15 @@ class query {
                JOIN {course} co ON co.id = r.courseid
                JOIN {course_categories} cc ON cc.id = co.category
               WHERE $where AND r.sourcetype = 'quiz' AND r.discrimination IS NOT NULL AND r.ndisc >= 10
-           ORDER BY r.n DESC", $params, 0, 400);
+           ORDER BY r.n DESC",
+            $params,
+            0,
+            400
+        );
         return array_values($rows);
     }
 
-    // ---------------------------------------------------------------- Trend.
+    // Trend.
 
     /**
      * Weekly % correct first try over the period (or for one question).
@@ -582,7 +600,9 @@ class query {
                FROM (SELECT FLOOR((r.timefinished - :$sp) / " . WEEKSECS . ") AS w, r.fraction
                        " . report_query::resp_from() . "
                       WHERE $where AND r.timefinished >= :$sp2) x
-           GROUP BY x.w", $params);
+           GROUP BY x.w",
+            $params
+        );
         $out = [];
         for ($i = 0; $i < $weeks; $i++) {
             $out[$i] = ['start' => $start + $i * WEEKSECS, 'n' => 0, 'value' => null];
@@ -597,7 +617,7 @@ class query {
         return array_values($out);
     }
 
-    // ---------------------------------------------------------------- Revision funnel.
+    // Revision funnel.
 
     /**
      * Revision-module funnel for jobs created in the period.
@@ -642,7 +662,11 @@ class query {
             "SELECT j.id, j.userid, j.sourcetype, j.attemptid, j.questionid, m.id AS moduleid, m.timecreated AS mcreated,
                     c.state, c.attempts_count, c.firstviewed
                " . report_query::from() . "
-              WHERE $where AND m.id IS NOT NULL", $params, 0, 20000);
+              WHERE $where AND m.id IS NOT NULL",
+            $params,
+            0,
+            20000
+        );
         $out = ['generated' => 0, 'opened' => 0, 'completed' => 0, 'qcfirst' => 0, 'metagain' => 0, 'recovered' => 0,
             'generated7' => 0, 'completed7' => 0];
         $jobs = [];
@@ -687,8 +711,13 @@ class query {
             }, $chunk)));
             [$asql, $aparams] = $DB->get_in_or_equal($attemptids ?: [-1], SQL_PARAMS_NAMED, 'ra');
             $origin = [];
-            $rs = $DB->get_recordset_select('local_aiqr_resp', "attemptid $asql", $aparams, '',
-                'id, sourcetype, attemptid, questionid, userid, activityid, qbeid, attemptno');
+            $rs = $DB->get_recordset_select(
+                'local_aiqr_resp',
+                "attemptid $asql",
+                $aparams,
+                '',
+                'id, sourcetype, attemptid, questionid, userid, activityid, qbeid, attemptno'
+            );
             foreach ($rs as $r) {
                 $origin[$r->sourcetype . '|' . $r->attemptid . '|' . $r->questionid] = $r;
             }
@@ -702,8 +731,13 @@ class query {
             }
             [$usql, $uparams] = $DB->get_in_or_equal(array_keys($users), SQL_PARAMS_NAMED, 'ru');
             $later = [];
-            $rs = $DB->get_recordset_select('local_aiqr_resp', "userid $usql", $uparams, 'attemptno ASC',
-                'id, userid, sourcetype, activityid, qbeid, attemptno, iscorrect');
+            $rs = $DB->get_recordset_select(
+                'local_aiqr_resp',
+                "userid $usql",
+                $uparams,
+                'attemptno ASC',
+                'id, userid, sourcetype, activityid, qbeid, attemptno, iscorrect'
+            );
             foreach ($rs as $r) {
                 $later[$r->userid . '|' . $r->sourcetype . '|' . $r->activityid . '|' . $r->qbeid][] = $r;
             }
@@ -725,7 +759,7 @@ class query {
         return [$met, $recovered];
     }
 
-    // ---------------------------------------------------------------- Actions.
+    // Actions.
 
     /**
      * Suggested actions the viewer may see, newest-severity first.
@@ -772,7 +806,11 @@ class query {
                JOIN {course} co ON co.id = r.courseid
                JOIN {course_categories} cc ON cc.id = co.category
               WHERE $where
-           ORDER BY r.timemodified DESC", $params, 0, 5000);
+           ORDER BY r.timemodified DESC",
+            $params,
+            0,
+            5000
+        );
         $allgroups = [];
         $out = [];
         foreach ($rows as $a) {
@@ -801,7 +839,7 @@ class query {
         return $out;
     }
 
-    // ---------------------------------------------------------------- Question detail.
+    // Question detail.
 
     /**
      * Everything for the question detail view.
@@ -833,14 +871,17 @@ class query {
             "SELECT r.answerkey, COUNT(1) AS n, MAX(r.answerlabel) AS label, MAX(r.iscorrect) AS iscorrect
                " . report_query::resp_from() . "
               WHERE $where AND $ksql AND r.questionid = :$qp AND r.answerkey IS NOT NULL
-           GROUP BY r.answerkey", $params + $kparams);
+           GROUP BY r.answerkey",
+            $params + $kparams
+        );
         [$where2, $params2] = $this->where();
         [$ksql2, $kparams2] = $this->qkey_in([$qkey]);
         $qp2 = $this->p('dq');
         $params2[$qp2] = $questionid;
         $versionn = (int) $DB->count_records_sql(
             "SELECT COUNT(1) " . report_query::resp_from() . " WHERE $where2 AND $ksql2 AND r.questionid = :$qp2",
-            $params2 + $kparams2);
+            $params2 + $kparams2
+        );
         $options = [];
         if ($stats) {
             foreach ($DB->get_records('local_aiqr_optstats', ['qstatsid' => $stats->id], 'sortorder ASC') as $o) {
@@ -875,7 +916,11 @@ class query {
                FROM {local_aiqr_module} m
                JOIN {local_aiqr_job} j ON j.id = m.jobid
               WHERE j.courseid = :c AND j.sourcetype = :s AND $jobsql AND j.questionid $qin AND m.lesson_json IS NOT NULL
-           ORDER BY m.id DESC", ['c' => $c, 's' => $s, 'a' => (int) $a] + $qinp, 0, 40);
+           ORDER BY m.id DESC",
+            ['c' => $c, 's' => $s, 'a' => (int) $a] + $qinp,
+            0,
+            40
+        );
         foreach ($lessons as $l) {
             $data = \local_aiquizremedial\lesson::normalise(json_decode((string) $l->lesson_json, true));
             $text = $data['misconception_diagnosis'] ?? '';

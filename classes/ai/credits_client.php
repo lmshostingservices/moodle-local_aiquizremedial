@@ -19,7 +19,7 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_aiquizremedial\ai;
@@ -32,9 +32,25 @@ require_once($CFG->libdir . '/filelib.php'); // Moodle's \curl class is not auto
 
 use local_aiquizremedial\credit_calculator;
 
+/**
+ * Client for the LMS Labs AI services (remediation text, translation, voiceover, images, credits).
+ *
+ * @package    local_aiquizremedial
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class credits_client {
+    /** @var string LMS Labs service base URL. */
     private string $baseurl = 'https://lms-labs.com';
 
+    /**
+     * Generates the remediation content for one question and charges credits on success.
+     *
+     * @param int $userid Learner user id.
+     * @param int $courseid Course id.
+     * @param array $payload Question payload (question_payload / kc_question_payload).
+     * @return array Generated content.
+     */
     public function generate_remediation(int $userid, int $courseid, array $payload): array {
         // Bring your own AI: only the parts still made by LMS Labs are charged.
         $costperquestion = \local_aiquizremedial\byok::units();
@@ -71,7 +87,7 @@ class credits_client {
             throw new \moodle_exception('insufficientcredits', 'local_aiquizremedial');
         }
 
-        $explainAudioUrl = null;
+        $explainaudiourl = null;
         if (credit_calculator::is_voiceover_enabled()) {
             // BUG-TTS-MISMATCH (v1.1.7): the AI server returns a separate
             // voiceover_script that can differ from explain_text (the text
@@ -83,7 +99,7 @@ class credits_client {
             $voicetext = $ttsscript !== '' ? $ttsscript
                 : strip_tags(html_entity_decode((string) ($gen['explain_text'] ?? ''), ENT_QUOTES, 'UTF-8'));
             $tts = $this->tts($voicetext);
-            $explainAudioUrl = $tts['audio_url'] ?? null;
+            $explainaudiourl = $tts['audio_url'] ?? null;
         }
 
         // Optional image. A failure never loses the generated text: the module is saved with
@@ -108,7 +124,7 @@ class credits_client {
         return [
             'credits_used'      => (int) ($charge['units'] ?? $costperquestion),
             'explain_text'      => (string) $gen['explain_text'],
-            'explain_audio_url' => $explainAudioUrl,
+            'explain_audio_url' => $explainaudiourl,
             'explain_image_url' => ($image && !empty($image['ok'])) ? $image['image_url'] : null,
             'image'             => $image,
             'question_snapshot' => $snapshot,
@@ -122,17 +138,17 @@ class credits_client {
      * Generate translated explain_text and audio for each requested language.
      * Credits are already included in the upfront charge from generate_remediation().
      *
-     * @param string $explainText  Plain-text explain_text (no HTML) for translation.
+     * @param string $explaintext  Plain-text explain_text (no HTML) for translation.
      * @param array  $languages    Language codes, e.g. ['fr', 'es'].
      * @return array<string, array{explain_text: string, audio_url: string|null}>
      */
-    public function generate_translations(string $explainText, array $languages): array {
+    public function generate_translations(string $explaintext, array $languages): array {
         $results = [];
         foreach ($languages as $lang) {
             try {
-                $result = $this->translate_and_tts($explainText, $lang);
+                $result = $this->translate_and_tts($explaintext, $lang);
                 $results[$lang] = [
-                    'explain_text' => $result['translated_text'] ?? $explainText,
+                    'explain_text' => $result['translated_text'] ?? $explaintext,
                     'audio_url'    => $result['audio_url'] ?? null,
                 ];
             } catch (\Throwable $e) {
@@ -142,9 +158,16 @@ class credits_client {
         return $results;
     }
 
-    protected function translate_and_tts(string $text, string $targetLanguage): array {
+    /**
+     * Translates text into one language and creates its voiceover.
+     *
+     * @param string $text Plain text to translate.
+     * @param string $targetlanguage Language code, e.g. fr.
+     * @return array {translated_text: ?string, audio_url: ?string}
+     */
+    protected function translate_and_tts(string $text, string $targetlanguage): array {
         if (\local_aiquizremedial\byok::uses_translation()) {
-            return \local_aiquizremedial\byok::translate($text, $targetLanguage);
+            return \local_aiquizremedial\byok::translate($text, $targetlanguage);
         }
         $siteid = local_aiquizremedial_get_siteid();
         $apikey = local_aiquizremedial_get_apikey();
@@ -159,7 +182,7 @@ class credits_client {
         $body = json_encode([
             'siteId'         => $siteid,
             'text'           => $text,
-            'targetLanguage' => $targetLanguage,
+            'targetLanguage' => $targetlanguage,
             'action'         => 'remediation_translate',
         ]);
 
@@ -172,6 +195,14 @@ class credits_client {
         ];
     }
 
+    /**
+     * Charges AI credits for generated content.
+     *
+     * @param int $userid Learner user id.
+     * @param int $courseid Course id.
+     * @param int $units Number of credits to charge.
+     * @return array {ok: bool, units?: int, remaining?: ?int, reason?: string}
+     */
     protected function charge_credits(int $userid, int $courseid, int $units): array {
         $siteid = local_aiquizremedial_get_siteid();
         $apikey = local_aiquizremedial_get_apikey();
@@ -205,6 +236,15 @@ class credits_client {
         return ['ok' => false, 'reason' => $data['error'] ?? 'Unknown error'];
     }
 
+    /**
+     * Asks the LMS Labs service for the remediation text.
+     *
+     * @param int $userid Learner user id.
+     * @param int $courseid Course id.
+     * @param array $payload Question payload.
+     * @return array Service response.
+     * @throws \moodle_exception When the service returns no usable content.
+     */
     protected function generate_text_remediation(int $userid, int $courseid, array $payload): array {
         $siteid = local_aiquizremedial_get_siteid();
         $apikey = local_aiquizremedial_get_apikey();
@@ -231,8 +271,10 @@ class credits_client {
         $response = $curl->post($this->baseurl . '/api/quiz-remediation/generate', $body);
         $data = json_decode($response, true);
 
-        if (!empty($data['explain_text']) || !empty($data['tts_script'])
-                || \local_aiquizremedial\lesson::normalise($data['lesson'] ?? null)) {
+        if (
+            !empty($data['explain_text']) || !empty($data['tts_script'])
+                || \local_aiquizremedial\lesson::normalise($data['lesson'] ?? null)
+        ) {
             return $data;
         }
 
@@ -241,10 +283,20 @@ class credits_client {
         // throwing here means no credits are consumed when the AI API fails.
         // process_jobs.php catch block will set the job status to 'failed'.
         throw new \moodle_exception(
-            'remediationfailed', 'local_aiquizremedial', '', null,
-            'AI did not return explain_text. Response snippet: ' . substr((string) ($response ?? ''), 0, 300));
+            'remediationfailed',
+            'local_aiquizremedial',
+            '',
+            null,
+            'AI did not return explain_text. Response snippet: ' . substr((string) ($response ?? ''), 0, 300)
+        );
     }
 
+    /**
+     * Creates a voiceover for the given text.
+     *
+     * @param string $text Text to speak.
+     * @return array {audio_url: ?string}
+     */
     protected function tts(string $text): array {
         if (\local_aiquizremedial\byok::uses('voice')) {
             try {
@@ -357,7 +409,8 @@ class credits_client {
         }
         $provenance = is_array($data['provenance'] ?? null) ? array_intersect_key(
             $data['provenance'],
-            array_flip(['provider', 'model', 'requestedModel', 'modelIdentitySource', 'fallback', 'promptMode'])) : null;
+            array_flip(['provider', 'model', 'requestedModel', 'modelIdentitySource', 'fallback', 'promptMode'])
+        ) : null;
         return ['ok' => true, 'image_url' => $url, 'provenance' => $provenance, 'http' => $http];
     }
 

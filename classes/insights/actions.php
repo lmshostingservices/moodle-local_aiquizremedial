@@ -24,7 +24,7 @@ namespace local_aiquizremedial\insights;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class actions {
     /** Live statuses (the problem is still being tracked). */
@@ -84,8 +84,11 @@ class actions {
             if (!$existing) {
                 $id = $DB->insert_record('local_aiqr_action', (object) [
                     'ruleid' => $c['ruleid'], 'dedupekey' => $key, 'severity' => $c['severity'], 'status' => 'open',
-                    'courseid' => $c['courseid'], 'categoryid' => (int) $DB->get_field('course', 'category',
-                        ['id' => $c['courseid']]),
+                    'courseid' => $c['courseid'], 'categoryid' => (int) $DB->get_field(
+                        'course',
+                        'category',
+                        ['id' => $c['courseid']]
+                    ),
                     'sourcetype' => $c['sourcetype'], 'activityid' => $c['activityid'], 'qbeid' => $c['qbeid'],
                     'groupid' => $c['groupid'], 'assigneeid' => max(0, (int) $c['assigneeid']), 'evidence' => $evidence,
                     'misses' => 0, 'snoozeuntil' => 0, 'notified' => 0, 'timecreated' => $now, 'timemodified' => $now,
@@ -273,8 +276,14 @@ class actions {
      * @param string|null $reason dismiss reason
      * @param int $snoozeuntil
      */
-    public static function transition(\stdClass $a, string $to, int $userid, ?string $comment = null,
-            ?string $reason = null, int $snoozeuntil = 0): void {
+    public static function transition(
+        \stdClass $a,
+        string $to,
+        int $userid,
+        ?string $comment = null,
+        ?string $reason = null,
+        int $snoozeuntil = 0
+    ): void {
         global $DB;
         if (!in_array($to, self::USER_STATUSES, true)) {
             throw new \coding_exception('Invalid action status ' . $to);
@@ -343,8 +352,14 @@ class actions {
      * @param string|null $comment
      * @param string|null $evidence
      */
-    public static function log_change(int $actionid, int $userid, ?string $from, string $to, ?string $comment,
-            ?string $evidence): void {
+    public static function log_change(
+        int $actionid,
+        int $userid,
+        ?string $from,
+        string $to,
+        ?string $comment,
+        ?string $evidence
+    ): void {
         global $DB;
         $DB->insert_record('local_aiqr_action_log', (object) [
             'actionid' => $actionid, 'userid' => $userid, 'fromstatus' => $from, 'tostatus' => $to,
@@ -407,8 +422,10 @@ class actions {
             $message->subject = get_string('msg_urgent_subject', 'local_aiquizremedial', $title);
             $message->fullmessage = $text . "\n\n" . $url->out(false);
             $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = \html_writer::tag('p', s($text)) . \html_writer::link($url,
-                get_string('msg_open_action', 'local_aiquizremedial'));
+            $message->fullmessagehtml = \html_writer::tag('p', s($text)) . \html_writer::link(
+                $url,
+                get_string('msg_open_action', 'local_aiquizremedial')
+            );
             $message->smallmessage = $title;
             $message->notification = 1;
             $message->contexturl = $url->out(false);
@@ -431,9 +448,11 @@ class actions {
      */
     public function send_digest(int $since): int {
         global $DB;
-        $actions = $DB->get_records_select('local_aiqr_action',
+        $actions = $DB->get_records_select(
+            'local_aiqr_action',
             "(status IN ('open', 'acknowledged', 'inprogress')) OR (impact IS NOT NULL AND timemodified > :since)",
-            ['since' => $since]);
+            ['since' => $since]
+        );
         $peruser = [];
         foreach ($actions as $a) {
             foreach (self::recipients($a) as $u) {
@@ -488,8 +507,10 @@ class actions {
             $message->subject = get_string('digest_subject', 'local_aiquizremedial');
             $message->fullmessage = implode("\n", $lines) . "\n\n" . $summary . "\n" . $url->out(false);
             $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = $html . \html_writer::tag('p', s($summary)) . \html_writer::link($url,
-                get_string('msg_open_actions', 'local_aiquizremedial'));
+            $message->fullmessagehtml = $html . \html_writer::tag('p', s($summary)) . \html_writer::link(
+                $url,
+                get_string('msg_open_actions', 'local_aiquizremedial')
+            );
             $message->smallmessage = $summary;
             $message->notification = 1;
             $message->contexturl = $url->out(false);

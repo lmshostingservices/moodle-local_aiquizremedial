@@ -19,7 +19,7 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 define('AJAX_SCRIPT', true);
@@ -40,7 +40,6 @@ $siteid = local_aiquizremedial_get_siteid();
 $apikey = local_aiquizremedial_get_apikey();
 
 switch ($action) {
-
     case 'getcredits':
         if (empty($siteid) || empty($apikey)) {
             echo json_encode(['success' => false, 'error' => 'Plugin not configured. Ask your admin to set Site ID and API Key.']);
@@ -67,8 +66,8 @@ switch ($action) {
 
     case 'getmodules':
         $courseid = optional_param('courseid', 0, PARAM_INT);
-        $quizid   = optional_param('quizid',   0, PARAM_INT);
-        $kcid     = optional_param('kcid',      0, PARAM_INT);
+        $quizid   = optional_param('quizid', 0, PARAM_INT);
+        $kcid     = optional_param('kcid', 0, PARAM_INT);
 
         $sql = "SELECT m.id AS moduleid, m.explain_text, m.explain_audio_url, m.explain_image_url,
                        m.check_question_json, m.feedback_json, m.credits_used,
@@ -103,7 +102,7 @@ switch ($action) {
             $modules[] = [
                 'moduleid'          => (int) $rec->moduleid,
                 'quizid'            => $rec->quizid !== null ? (int) $rec->quizid : null,
-                'kcid'              => $rec->kcid   !== null ? (int) $rec->kcid   : null,
+                'kcid'              => $rec->kcid !== null ? (int) $rec->kcid : null,
                 'sourcetype'        => $rec->sourcetype ?? 'quiz',
                 'questionid'        => (int) $rec->questionid,
                 'attemptid'         => (int) $rec->attemptid,
@@ -160,9 +159,9 @@ switch ($action) {
         $completion->state          = 'inprogress';
         $completion->timemodified   = time();
 
-        $isCorrect = ($choice === $correct);
+        $iscorrect = ($choice === $correct);
 
-        if ($isCorrect || $completion->attempts_count >= 2) {
+        if ($iscorrect || $completion->attempts_count >= 2) {
             $completion->state        = 'complete';
             $completion->completed_at = time();
         }
@@ -174,7 +173,7 @@ switch ($action) {
 
         echo json_encode([
             'success'        => true,
-            'correct'        => $isCorrect,
+            'correct'        => $iscorrect,
             'state'          => $completion->state,
             'attempts_count' => (int) $completion->attempts_count,
             'feedback'       => $fb,

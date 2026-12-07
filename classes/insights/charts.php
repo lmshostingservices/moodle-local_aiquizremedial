@@ -28,7 +28,7 @@ use html_writer;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class charts {
     /** Severity icons (inline SVG paths, 16px box). */
@@ -104,8 +104,10 @@ class charts {
     public static function severity(string $severity): string {
         $icon = '<svg class="aiqr-sev-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' .
             (self::ICONS[$severity] ?? self::ICONS['info']) . '</svg>';
-        return html_writer::span($icon . html_writer::span(get_string('sev_' . $severity, 'local_aiquizremedial'),
-            'aiqr-sev-label'), 'aiqr-sev aiqr-sev-' . $severity);
+        return html_writer::span($icon . html_writer::span(
+            get_string('sev_' . $severity, 'local_aiquizremedial'),
+            'aiqr-sev-label'
+        ), 'aiqr-sev aiqr-sev-' . $severity);
     }
 
     /**
@@ -119,10 +121,19 @@ class charts {
      * @param string $help tooltip for the (i) next to the title
      * @return string
      */
-    public static function card(string $title, string $body, string $subtitle = '', string $table = '', string $class = '',
-            string $help = ''): string {
-        $head = html_writer::tag('h3', s($title) . ($help !== '' ? ' ' . html_writer::span('i', 'aiqr-help',
-            self::tip($help) + ['role' => 'note']) : ''), ['class' => 'aiqr-card-title']);
+    public static function card(
+        string $title,
+        string $body,
+        string $subtitle = '',
+        string $table = '',
+        string $class = '',
+        string $help = ''
+    ): string {
+        $head = html_writer::tag('h3', s($title) . ($help !== '' ? ' ' . html_writer::span(
+            'i',
+            'aiqr-help',
+            self::tip($help) + ['role' => 'note']
+        ) : ''), ['class' => 'aiqr-card-title']);
         if ($subtitle !== '') {
             $head .= html_writer::div(s($subtitle), 'aiqr-card-sub');
         }
@@ -154,8 +165,11 @@ class charts {
             }
             $b .= html_writer::tag('tr', $cells);
         }
-        return html_writer::tag('table', html_writer::tag('thead', html_writer::tag('tr', $h)) . html_writer::tag('tbody', $b),
-            ['class' => 'aiqr-datatable']);
+        return html_writer::tag(
+            'table',
+            html_writer::tag('thead', html_writer::tag('tr', $h)) . html_writer::tag('tbody', $b),
+            ['class' => 'aiqr-datatable']
+        );
     }
 
     /**
@@ -171,8 +185,16 @@ class charts {
      * @param string $extra extra HTML under the value
      * @return string
      */
-    public static function kpi(string $label, string $value, ?float $delta, string $deltatext, bool $goodup, string $sub,
-            string $help = '', string $extra = ''): string {
+    public static function kpi(
+        string $label,
+        string $value,
+        ?float $delta,
+        string $deltatext,
+        bool $goodup,
+        string $sub,
+        string $help = '',
+        string $extra = ''
+    ): string {
         $html = html_writer::div(s($label) . ($help !== '' ? ' ' . html_writer::span('i', 'aiqr-help', self::tip($help)
             + ['role' => 'note']) : ''), 'aiqr-kpi-label');
         $html .= html_writer::div(s($value), 'aiqr-kpi-value');
@@ -207,10 +229,15 @@ class charts {
      */
     public static function pctbar(?float $v, bool $low = false, string $tip = ''): string {
         $w = $v === null ? 0 : max(2, round($v * 100));
-        $bar = html_writer::span(html_writer::span('', 'aiqr-pbar-fill', ['style' => 'width:' . $w . '%']),
-            'aiqr-pbar' . ($low ? ' aiqr-pbar-low' : ''));
-        return html_writer::span($bar . html_writer::span(self::pct($v), 'aiqr-pbar-val'), 'aiqr-pbar-wrap',
-            $tip !== '' ? self::tip($tip) : []);
+        $bar = html_writer::span(
+            html_writer::span('', 'aiqr-pbar-fill', ['style' => 'width:' . $w . '%']),
+            'aiqr-pbar' . ($low ? ' aiqr-pbar-low' : '')
+        );
+        return html_writer::span(
+            $bar . html_writer::span(self::pct($v), 'aiqr-pbar-val'),
+            'aiqr-pbar-wrap',
+            $tip !== '' ? self::tip($tip) : []
+        );
     }
 
     /**
@@ -224,9 +251,11 @@ class charts {
         $w = 96;
         $h = 26;
         $count = count($values);
-        if (!$count || !array_filter($values, function ($v) {
-            return $v !== null;
-        })) {
+        if (
+            !$count || !array_filter($values, function ($v) {
+                return $v !== null;
+            })
+        ) {
             return html_writer::span('–', 'aiqr-muted');
         }
         $step = $count > 1 ? ($w - 6) / ($count - 1) : 0;
@@ -400,8 +429,11 @@ class charts {
                 $step = self::heatstep((float) $c['value']);
                 $tip = get_string('tip_cell', 'local_aiquizremedial', (object) ['group' => $name, 'q' => $r['label'],
                     'pct' => self::pct((float) $c['value']), 'n' => $c['n']]);
-                $cells .= html_writer::tag('td', html_writer::span(self::pct((float) $c['value']),
-                    'aiqr-hm-cell aiqr-hm-' . $step, self::tip($tip)));
+                $cells .= html_writer::tag('td', html_writer::span(
+                    self::pct((float) $c['value']),
+                    'aiqr-hm-cell aiqr-hm-' . $step,
+                    self::tip($tip)
+                ));
             }
             $body .= html_writer::tag('tr', $cells);
         }
@@ -413,7 +445,8 @@ class charts {
             html_writer::span(get_string('legend_fewercorrect', 'local_aiquizremedial'), 'aiqr-legend-end') .
             html_writer::span(html_writer::span('', 'aiqr-hm-small aiqr-hm-swatch') . ' ' .
                 get_string('legend_small', 'local_aiquizremedial', $mincell), 'aiqr-legend-small'),
-            'aiqr-hm-legend');
+            'aiqr-hm-legend'
+        );
         return html_writer::div(html_writer::tag('table', html_writer::tag('thead', html_writer::tag('tr', $head)) .
             html_writer::tag('tbody', $body), ['class' => 'aiqr-heatmap table-reboot']), 'aiqr-hm-scroll') . $legend;
     }
@@ -506,13 +539,19 @@ class charts {
             $tip = get_string('tip_funnel', 'local_aiquizremedial', (object) ['label' => $s['label'], 'n' => (int) $s['n'],
                 'of' => $of, 'pct' => self::pct($pct)]);
             $html .= html_writer::div(
-                html_writer::div(s($s['label']) . (!empty($s['note']) ? html_writer::span(s($s['note']), 'aiqr-fn-note') : ''),
-                    'aiqr-fn-label') .
+                html_writer::div(
+                    s($s['label']) . (!empty($s['note']) ? html_writer::span(s($s['note']), 'aiqr-fn-note') : ''),
+                    'aiqr-fn-label'
+                ) .
                 html_writer::div(html_writer::span('', 'aiqr-fn-bar aiqr-fn-' . min(5, $i + 1), ['style' => 'width:' .
                     $width . '%']), 'aiqr-fn-track') .
-                html_writer::div(html_writer::tag('strong', (int) $s['n']) . ($i ? ' ' . html_writer::span(self::pct($pct),
-                    'aiqr-muted') : ''), 'aiqr-fn-val'),
-                'aiqr-fn-row', self::tip($tip));
+                html_writer::div(html_writer::tag('strong', (int) $s['n']) . ($i ? ' ' . html_writer::span(
+                    self::pct($pct),
+                    'aiqr-muted'
+                ) : ''), 'aiqr-fn-val'),
+                'aiqr-fn-row',
+                self::tip($tip)
+            );
         }
         return html_writer::div($html, 'aiqr-funnel');
     }
@@ -596,23 +635,31 @@ class charts {
             $html .= html_writer::div(
                 html_writer::div('', 'aiqr-ans-label') . html_writer::div('', 'aiqr-ans-track') .
                 html_writer::div(get_string('col_all', 'local_aiquizremedial'), 'aiqr-ans-val aiqr-ans-colhead') .
-                html_writer::div(get_string('col_stronger', 'local_aiquizremedial'), 'aiqr-ans-third aiqr-ans-colhead',
-                    self::tip(get_string('help_thirds', 'local_aiquizremedial'))) .
+                html_writer::div(
+                    get_string('col_stronger', 'local_aiquizremedial'),
+                    'aiqr-ans-third aiqr-ans-colhead',
+                    self::tip(get_string('help_thirds', 'local_aiquizremedial'))
+                ) .
                 html_writer::div(get_string('col_weaker', 'local_aiquizremedial'), 'aiqr-ans-third aiqr-ans-colhead'),
-                'aiqr-ans-row aiqr-ans-head');
+                'aiqr-ans-row aiqr-ans-head'
+            );
         }
         foreach ($options as $k => $o) {
             $key = (int) $o->iscorrect;
             $cls = $key ? 'aiqr-ans-key' : ($k === $topwrong && $o->n > 0 ? 'aiqr-ans-top' : 'aiqr-ans-other');
             $label = ($key ? html_writer::span('✓ ' . get_string('correctanswer', 'local_aiquizremedial'), 'aiqr-keytag') . ' '
-                : ($k === $topwrong && $o->n > 0 ? html_writer::span(get_string('topwrong', 'local_aiquizremedial'),
-                'aiqr-toptag') . ' ' : '')) . s($o->label);
+                : ($k === $topwrong && $o->n > 0 ? html_writer::span(
+                    get_string('topwrong', 'local_aiquizremedial'),
+                    'aiqr-toptag'
+                ) . ' ' : '')) . s($o->label);
             $tip = get_string('tip_option', 'local_aiquizremedial', (object) ['label' => $o->label, 'n' => $o->n,
                 'pct' => self::pct((float) $o->rate), 'total' => $n]);
             $width = $max > 0 ? max(0.5, (float) $o->rate / $max * 100) : 0;
             $row = html_writer::div($label, 'aiqr-ans-label') .
-                html_writer::div(html_writer::span('', 'aiqr-ans-bar ' . $cls, ['style' => 'width:' . round($width, 1) . '%']),
-                    'aiqr-ans-track') .
+                html_writer::div(
+                    html_writer::span('', 'aiqr-ans-bar ' . $cls, ['style' => 'width:' . round($width, 1) . '%']),
+                    'aiqr-ans-track'
+                ) .
                 html_writer::div(html_writer::tag('strong', self::pct((float) $o->rate)) . ' ' .
                     html_writer::span('(' . $o->n . ')', 'aiqr-muted'), 'aiqr-ans-val');
             if ($thirds) {
@@ -629,7 +676,8 @@ class charts {
                 html_writer::div(html_writer::tag('strong', self::pct($blank / max(1, $n))) . ' ' .
                     html_writer::span('(' . $blank . ')', 'aiqr-muted'), 'aiqr-ans-val') .
                 ($thirds ? html_writer::div('', 'aiqr-ans-third') . html_writer::div('', 'aiqr-ans-third') : ''),
-                'aiqr-ans-row');
+                'aiqr-ans-row'
+            );
         }
         return html_writer::div($html, 'aiqr-answers' . ($thirds ? ' aiqr-answers-thirds' : ''));
     }

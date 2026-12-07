@@ -36,7 +36,7 @@ use local_aiquizremedial\helper;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class before_footer {
     /**
@@ -114,8 +114,11 @@ class before_footer {
                 'courseid' => $courseid, 'attemptid' => $attemptid,
             ]));
             return self::learner_banner(
-                $summary, $url, 'quiz',
-                ['courseid' => $courseid, 'quizid' => $quizid, 'attemptid' => $attemptid]);
+                $summary,
+                $url,
+                'quiz',
+                ['courseid' => $courseid, 'quizid' => $quizid, 'attemptid' => $attemptid]
+            );
         }
 
         if ($isteacher) {
@@ -221,11 +224,14 @@ class before_footer {
         $html .= \html_writer::link(
             $url,
             self::icon_pencil() . s(get_string('viewremediallearnings', 'local_aiquizremedial')) . $badge,
-            ['class' => 'aiqr-teacher-btn']);
+            ['class' => 'aiqr-teacher-btn']
+        );
         // Version 1.5.0: jump straight to this activity's insights.
         $html .= \html_writer::link(
             new \moodle_url('/local/aiquizremedial/insights.php', ['courseid' => $courseid, 'activity[0]' => $activity]),
-            s(get_string('quizinsights', 'local_aiquizremedial')), ['class' => 'aiqr-teacher-btn aiqr-teacher-btn-secondary']);
+            s(get_string('quizinsights', 'local_aiquizremedial')),
+            ['class' => 'aiqr-teacher-btn aiqr-teacher-btn-secondary']
+        );
         if ($count === 0) {
             $html .= \html_writer::span(get_string('noremedialforquiz', 'local_aiquizremedial'), 'aiqr-muted');
         }
@@ -335,8 +341,10 @@ class before_footer {
      * @return string
      */
     protected static function icon_bulb(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22" aria-hidden="true">'
-            . '<path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0'
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22" '
+            . 'aria-hidden="true">'
+            . '<path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707'
+            . 'm2.828 9.9a5 5 0 117.072 0'
             . 'l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>';
     }
 
@@ -345,7 +353,8 @@ class before_footer {
      * @return string
      */
     protected static function icon_spinner(): string {
-        return '<svg class="aiqr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22" '
+        return '<svg class="aiqr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" '
+            . 'width="22" height="22" '
             . 'aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
     }
 
@@ -354,7 +363,8 @@ class before_footer {
      * @return string
      */
     protected static function icon_bolt(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">'
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" '
+            . 'aria-hidden="true">'
             . '<path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>';
     }
 
@@ -363,7 +373,8 @@ class before_footer {
      * @return string
      */
     protected static function icon_pencil(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">'
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" '
+            . 'aria-hidden="true">'
             . '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
     }
 }

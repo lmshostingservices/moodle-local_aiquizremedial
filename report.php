@@ -23,7 +23,7 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../config.php');
@@ -35,7 +35,7 @@ $q = report_query::from_request();
 $download = optional_param('download', '', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
 
-// ── Access ──────────────────────────────────────────────────────────────────
+// Access.
 if ($q->courseid) {
     $course = get_course($q->courseid);
     require_login($course);
@@ -62,7 +62,7 @@ if (!$q->courseid && $q->is_sitewide() && has_capability('moodle/site:config', $
 }
 $PAGE->navbar->add($title, $q->url());
 
-// ── Actions: retry failed generation ────────────────────────────────────────
+// Actions: retry failed generation.
 if ($action === 'retry' || $action === 'retryall') {
     require_sesskey();
     $jobids = $action === 'retry' ? [required_param('jobid', PARAM_INT)] : $q->failed_jobids();
@@ -81,8 +81,11 @@ if ($action === 'retry' || $action === 'retryall') {
         $done++;
     }
     redirect(
-        $q->url(), get_string('retryqueued', 'local_aiquizremedial', $done), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+        $q->url(),
+        get_string('retryqueued', 'local_aiquizremedial', $done),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // Version 1.4.1: put an image that failed or was rejected back in the queue (no extra charge).
@@ -93,15 +96,22 @@ if ($action === 'retryimage') {
     require_capability('local/aiquizremedial:manage', context_course::instance($job->courseid));
     if (empty($module->explain_image_url)) {
         $DB->update_record(
-            'local_aiqr_module', (object) ['id' => $module->id, 'image_status' => 'retry',
-            'image_attempts' => 0, 'image_nextattempt' => 0, 'timemodified' => time()]);
+            'local_aiqr_module',
+            (object) ['id' => $module->id, 'image_status' => 'retry',
+            'image_attempts' => 0,
+            'image_nextattempt' => 0,
+            'timemodified' => time()]
+        );
     }
     redirect(
-        $q->url(), get_string('retryimagequeued', 'local_aiquizremedial'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+        $q->url(),
+        get_string('retryimagequeued', 'local_aiquizremedial'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
-// ── Formatting helpers ──────────────────────────────────────────────────────
+// Formatting helpers.
 $statuslabels = [
     'notstarted' => get_string('state_notstarted', 'local_aiquizremedial'),
     'inprogress' => get_string('state_inprogress', 'local_aiquizremedial'),
@@ -125,7 +135,7 @@ $fmtdate = function ($t) {
     return $t ? userdate((int) $t, get_string('strftimedatetimeshort', 'langconfig')) : '';
 };
 
-// ── Export ──────────────────────────────────────────────────────────────────
+// Export.
 if ($download !== '') {
     $filename = clean_filename('remedial-learning-' . ($q->view === 'students' ? 'students-' : '') . date('Y-m-d'));
     if ($q->view === 'students') {
@@ -168,7 +178,10 @@ if ($download !== '') {
         ];
         $rs = $q->module_rows(true);
         \core\dataformat::download_data(
-            $filename, $download, $columns, $rs,
+            $filename,
+            $download,
+            $columns,
+            $rs,
             function ($r) use ($statuslabels, $activityname, $questionname, $fmtdate) {
                 return [
                     fullname($r), $r->email, $r->idnumber, $r->categoryname, $r->coursename,
@@ -177,13 +190,14 @@ if ($download !== '') {
                     $fmtdate($r->completed_at), (int) $r->credits_used,
                     $r->rstatus === 'failed' ? (string) $r->errormsg : '',
                 ];
-            });
+            }
+        );
     }
     $rs->close();
     exit;
 }
 
-// ── Data ────────────────────────────────────────────────────────────────────
+// Data.
 $stats = $q->stats();
 $total = $q->count();
 if ($q->page * $q->perpage >= $total && $total > 0) {
@@ -203,19 +217,21 @@ if ($q->courseid) {
     echo html_writer::div(
         html_writer::link(
             new moodle_url('/local/aiquizremedial/report.php'),
-            get_string('report_allcourses', 'local_aiquizremedial'), ['class' => 'small']),
+            get_string('report_allcourses', 'local_aiquizremedial'),
+            ['class' => 'small']
+        ),
         'mb-2'
     );
 }
 
-// ── Filter form + chips ─────────────────────────────────────────────────────
+// Filter form + chips.
 $activecount = $q->active_count();
 $reseturl = \local_aiquizremedial\report\filters::reset_url($q);
 echo \local_aiquizremedial\report\filters::form($q, $options, $filterfields, ['sort' => $q->sort,
     'dir' => $q->sort ? $q->dir : '', 'attemptid' => $q->attemptid]);
 echo \local_aiquizremedial\report\filters::chips($q, $options);
 
-// ── Summary cards (click to filter by status) ───────────────────────────────
+// Summary cards (click to filter by status).
 $card = function (string $label, string $value, string $variant, ?moodle_url $url = null, string $sub = '') {
     $inner = html_writer::div(s($value), 'aiqr-stat-value') . html_writer::div(s($label), 'aiqr-stat-label') .
         ($sub !== '' ? html_writer::div(s($sub), 'aiqr-stat-sub') : '');
@@ -227,11 +243,19 @@ $statusurl = function (string $s) use ($q) {
 };
 echo html_writer::start_div('aiqr-stats');
 echo $card(
-    get_string('stat_modules', 'local_aiquizremedial'), (string) $stats->total, 'total', null,
-    get_string('stat_students', 'local_aiquizremedial', $stats->students));
+    get_string('stat_modules', 'local_aiquizremedial'),
+    (string) $stats->total,
+    'total',
+    null,
+    get_string('stat_students', 'local_aiquizremedial', $stats->students)
+);
 echo $card(
-    get_string('stat_rate', 'local_aiquizremedial'), $stats->rate . '%', 'rate', null,
-    get_string('stat_rate_sub', 'local_aiquizremedial', $stats));
+    get_string('stat_rate', 'local_aiquizremedial'),
+    $stats->rate . '%',
+    'rate',
+    null,
+    get_string('stat_rate_sub', 'local_aiquizremedial', $stats)
+);
 echo $card($statuslabels['complete'], (string) $stats->complete, 'complete', $statusurl('complete'));
 echo $card($statuslabels['inprogress'], (string) $stats->inprogress, 'inprogress', $statusurl('inprogress'));
 echo $card($statuslabels['notstarted'], (string) $stats->notstarted, 'notstarted', $statusurl('notstarted'));
@@ -240,7 +264,7 @@ echo $card($statuslabels['failed'], (string) $stats->failed, 'failed', $statusur
 echo $card(get_string('col_credits', 'local_aiquizremedial'), (string) $stats->credits, 'credits');
 echo html_writer::end_div();
 
-// ── View tabs + toolbar ─────────────────────────────────────────────────────
+// View tabs + toolbar.
 echo \local_aiquizremedial\report\filters::tabs($q, $q->view);
 
 echo html_writer::start_div('aiqr-toolbar');
@@ -253,26 +277,33 @@ if ($stats->failed > 0 && $canmanageany) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'retryall']);
     echo html_writer::tag(
-        'button', get_string('retryall', 'local_aiquizremedial', $stats->failed),
-        ['type' => 'submit', 'class' => 'btn btn-outline-danger btn-sm']);
+        'button',
+        get_string('retryall', 'local_aiquizremedial', $stats->failed),
+        ['type' => 'submit', 'class' => 'btn btn-outline-danger btn-sm']
+    );
     echo html_writer::end_tag('form');
 }
 if ($total > 0) {
     echo $OUTPUT->download_dataformat_selector(
         get_string('downloadas', 'table'),
-        new moodle_url('/local/aiquizremedial/report.php'), 'download', $q->params(['page' => null]));
+        new moodle_url('/local/aiquizremedial/report.php'),
+        'download',
+        $q->params(['page' => null])
+    );
 }
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-// ── Table ───────────────────────────────────────────────────────────────────
+// Table.
 $sortheader = function (string $key, string $label) use ($q) {
     $active = $q->sort === $key;
     $dir = $active && $q->dir === 'ASC' ? 'DESC' : 'ASC';
     $arrow = $active ? ($q->dir === 'ASC' ? ' ▲' : ' ▼') : '';
     return html_writer::link(
-        $q->url(['sort' => $key, 'dir' => $dir, 'page' => null]), s($label) . $arrow,
-        ['class' => 'aiqr-sort' . ($active ? ' aiqr-sort-active' : '')]);
+        $q->url(['sort' => $key, 'dir' => $dir, 'page' => null]),
+        s($label) . $arrow,
+        ['class' => 'aiqr-sort' . ($active ? ' aiqr-sort-active' : '')]
+    );
 };
 $badge = function (string $status) use ($statuslabels) {
     return html_writer::span($statuslabels[$status] ?? $status, 'aiqr-status aiqr-status-' . $status);
@@ -308,8 +339,10 @@ if ($total === 0) {
             (int) $r->noutstanding,
             (int) $r->nfailed,
             html_writer::div(
-                html_writer::div('', 'aiqr-bar-fill', ['style' => 'width:' . $rate . '%']), 'aiqr-bar',
-                ['role' => 'progressbar', 'aria-valuenow' => $rate, 'aria-valuemin' => 0, 'aria-valuemax' => 100]) .
+                html_writer::div('', 'aiqr-bar-fill', ['style' => 'width:' . $rate . '%']),
+                'aiqr-bar',
+                ['role' => 'progressbar', 'aria-valuenow' => $rate, 'aria-valuemin' => 0, 'aria-valuemax' => 100]
+            ) .
                 html_writer::span($rate . '%', 'aiqr-bar-label'),
             $fmtdate($r->lastactivity),
         ];
@@ -342,14 +375,22 @@ if ($total === 0) {
         $studenturl = $q->url(['student' => [(int) $r->userid], 'page' => null]);
         $row = [
             html_writer::link(
-                $studenturl, s(fullname($r)), ['class' => 'aiqr-student-name',
-                'title' => get_string('filter_bystudent', 'local_aiquizremedial')]) .
+                $studenturl,
+                s(fullname($r)),
+                ['class' => 'aiqr-student-name',
+                'title' => get_string(
+                    'filter_bystudent',
+                    'local_aiquizremedial'
+                )]
+            ) .
                 html_writer::div(s($r->email), 'aiqr-muted small'),
         ];
         if (!$q->courseid) {
             $row[] = html_writer::link(
                 $q->url(['course' => [(int) $r->courseid], 'page' => null]),
-                format_string($r->courseshort, true, ['context' => $cctx]), ['title' => format_string($r->coursename)]) .
+                format_string($r->courseshort, true, ['context' => $cctx]),
+                ['title' => format_string($r->coursename)]
+            ) .
                 html_writer::div(s($r->categoryname), 'aiqr-muted small');
         }
         $act = format_string($activityname($r), true, ['context' => $cctx]);
@@ -360,11 +401,15 @@ if ($total === 0) {
         if ($r->rstatus === 'failed' && !empty($r->errormsg)) {
             $statuscell .= html_writer::div(s(shorten_text($r->errormsg, 120)), 'aiqr-error small', ['title' => $r->errormsg]);
         }
-        if ($r->moduleid && empty($r->explain_image_url) && in_array((string) $r->image_status, ['failed', 'rejected'], true)
-                && \local_aiquizremedial\credit_calculator::is_images_enabled()) {
+        if (
+            $r->moduleid && empty($r->explain_image_url) && in_array((string) $r->image_status, ['failed', 'rejected'], true)
+                && \local_aiquizremedial\credit_calculator::is_images_enabled()
+        ) {
             $statuscell .= html_writer::div(
                 s(get_string('imagestatus_' . $r->image_status, 'local_aiquizremedial')),
-                'aiqr-error small', ['title' => (string) $r->image_error]);
+                'aiqr-error small',
+                ['title' => (string) $r->image_error]
+            );
         }
         $row[] = $statuscell;
         $row[] = $r->moduleid ? (int) $r->attempts_count : '';
@@ -374,11 +419,15 @@ if ($total === 0) {
         $actions = '';
         if ($r->moduleid) {
             $viewurl = new moodle_url(
-                '/local/aiquizremedial/view.php', ['moduleid' => $r->moduleid, 'userid' => $r->userid,
-                'returnurl' => $returnurl]);
+                '/local/aiquizremedial/view.php',
+                ['moduleid' => $r->moduleid, 'userid' => $r->userid,
+                'returnurl' => $returnurl]
+            );
             $actions .= html_writer::link(
-                $viewurl, get_string('viewmodule_teacher', 'local_aiquizremedial'),
-                ['class' => 'btn btn-sm btn-primary']);
+                $viewurl,
+                get_string('viewmodule_teacher', 'local_aiquizremedial'),
+                ['class' => 'btn btn-sm btn-primary']
+            );
         }
         if ($r->jobstatus === 'failed') {
             if (!isset($managecache[$r->courseid])) {
@@ -386,32 +435,42 @@ if ($total === 0) {
             }
             if ($managecache[$r->courseid]) {
                 $actions .= html_writer::start_tag(
-                    'form', ['method' => 'post', 'action' => $q->url()->out(false),
-                    'class' => 'd-inline']) .
+                    'form',
+                    ['method' => 'post', 'action' => $q->url()->out(false),
+                    'class' => 'd-inline']
+                ) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'retry']) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'jobid', 'value' => $r->jobid]) .
                     html_writer::tag(
-                        'button', get_string('retry', 'local_aiquizremedial'),
-                        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-danger']) .
+                        'button',
+                        get_string('retry', 'local_aiquizremedial'),
+                        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-danger']
+                    ) .
                     html_writer::end_tag('form');
             }
         }
-        if ($r->moduleid && empty($r->explain_image_url) && in_array((string) $r->image_status, ['failed', 'rejected'], true)
-                && \local_aiquizremedial\credit_calculator::is_images_enabled()) {
+        if (
+            $r->moduleid && empty($r->explain_image_url) && in_array((string) $r->image_status, ['failed', 'rejected'], true)
+                && \local_aiquizremedial\credit_calculator::is_images_enabled()
+        ) {
             if (!isset($managecache[$r->courseid])) {
                 $managecache[$r->courseid] = has_capability('local/aiquizremedial:manage', $cctx);
             }
             if ($managecache[$r->courseid]) {
                 $actions .= html_writer::start_tag(
-                    'form', ['method' => 'post', 'action' => $q->url()->out(false),
-                    'class' => 'd-inline']) .
+                    'form',
+                    ['method' => 'post', 'action' => $q->url()->out(false),
+                    'class' => 'd-inline']
+                ) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'retryimage']) .
                     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'moduleid', 'value' => $r->moduleid]) .
                     html_writer::tag(
-                        'button', get_string('retryimage', 'local_aiquizremedial'),
-                        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-secondary']) .
+                        'button',
+                        get_string('retryimage', 'local_aiquizremedial'),
+                        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-secondary']
+                    ) .
                     html_writer::end_tag('form');
             }
         }

@@ -40,7 +40,7 @@ namespace local_aiquizremedial;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class media {
     /** Total image attempts per module (initial generation counts as one). */
@@ -175,7 +175,9 @@ class media {
                 'image_nextattempt' => 0,
                 'image_meta'        => json_encode(
                     ['provenance' => $result['provenance'] ?? null,
-                    'time' => $now], JSON_UNESCAPED_SLASHES),
+                    'time' => $now],
+                    JSON_UNESCAPED_SLASHES
+                ),
             ];
             return $fields;
         }
@@ -228,8 +230,11 @@ class media {
                 ]);
                 if ($snapshot) {
                     $DB->set_field(
-                        'local_aiqr_module', 'question_json', json_encode($snapshot, JSON_UNESCAPED_UNICODE),
-                        ['id' => $mod->id]);
+                        'local_aiqr_module',
+                        'question_json',
+                        json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+                        ['id' => $mod->id]
+                    );
                 }
             }
             $ai = new ai\credits_client();

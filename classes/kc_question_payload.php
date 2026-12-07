@@ -19,14 +19,28 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_aiquizremedial;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Builds the AI request payload for an AI Knowledge Check question attempt.
+ *
+ * @package    local_aiquizremedial
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class kc_question_payload {
+    /**
+     * Builds the payload for one Knowledge Check question answer.
+     *
+     * @param \stdClass $kc Knowledge Check activity record.
+     * @param \stdClass $attempt Knowledge Check attempt record.
+     * @param \stdClass $question Knowledge Check question record.
+     * @param array $answerdata Learner's answer data for the question.
+     * @return array Payload sent to the AI service.
+     */
     public static function build(\stdClass $kc, \stdClass $attempt, \stdClass $question, array $answerdata): array {
         // Answer1..answer4 are the four option texts (1-indexed DB column names).
         $options = [
@@ -52,12 +66,12 @@ class kc_question_payload {
         // Fix: use correctanswer and answer directly as 0-based $options indices.
         // feedback columns are 1-indexed DB names (feedback1..feedback4), so add +1
         // only for the column name suffix.
-        $correctIndex = (int) ($question->correctanswer ?? 0);
-        $correctOptionText = $options[$correctIndex] ?? '';
-        $correctFeedback   = (string) ($question->{'feedback' . ($correctIndex + 1)} ?? '');
+        $correctindex = (int) ($question->correctanswer ?? 0);
+        $correctoptiontext = $options[$correctindex] ?? '';
+        $correctfeedback   = (string) ($question->{'feedback' . ($correctindex + 1)} ?? '');
 
-        $studentIndex = (int) ($answerdata['answer'] ?? -1);
-        $studentOptionText = $studentIndex >= 0 ? ($options[$studentIndex] ?? '') : '';
+        $studentindex = (int) ($answerdata['answer'] ?? -1);
+        $studentoptiontext = $studentindex >= 0 ? ($options[$studentindex] ?? '') : '';
 
         return [
             'quiz' => [
@@ -76,13 +90,13 @@ class kc_question_payload {
                 'options'   => $options,
             ],
             'student_response' => [
-                'answer'     => $studentIndex,
-                'answertext' => $studentOptionText,
+                'answer'     => $studentindex,
+                'answertext' => $studentoptiontext,
             ],
             'correct_answer' => [
                 [
-                    'answer'   => $correctOptionText,
-                    'feedback' => $correctFeedback ?: null,
+                    'answer'   => $correctoptiontext,
+                    'feedback' => $correctfeedback ?: null,
                 ],
             ],
             'fraction' => 0.0,

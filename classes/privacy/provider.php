@@ -32,13 +32,12 @@ use core_privacy\local\request\writer;
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\plugin\provider,
-        \core_privacy\local\request\core_userlist_provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describe stored data.
      *
@@ -88,23 +87,29 @@ class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
-        $list->add_from_sql("SELECT ctx.id
+        $list->add_from_sql(
+            "SELECT ctx.id
                                FROM {context} ctx
                                JOIN {local_aiqr_job} j ON j.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE j.userid = :userid",
-            ['cl' => CONTEXT_COURSE, 'userid' => $userid]);
-        $list->add_from_sql("SELECT ctx.id
+            ['cl' => CONTEXT_COURSE, 'userid' => $userid]
+        );
+        $list->add_from_sql(
+            "SELECT ctx.id
                                FROM {context} ctx
                                JOIN {local_aiqr_resp} r ON r.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE r.userid = :userid",
-            ['cl' => CONTEXT_COURSE, 'userid' => $userid]);
-        $list->add_from_sql("SELECT ctx.id
+            ['cl' => CONTEXT_COURSE, 'userid' => $userid]
+        );
+        $list->add_from_sql(
+            "SELECT ctx.id
                                FROM {context} ctx
                                JOIN {local_aiqr_action} a ON a.courseid = ctx.instanceid AND ctx.contextlevel = :cl
                               WHERE a.assigneeid = :userid
                                  OR EXISTS (SELECT 1 FROM {local_aiqr_action_log} l
                                              WHERE l.actionid = a.id AND l.userid = :userid2)",
-            ['cl' => CONTEXT_COURSE, 'userid' => $userid, 'userid2' => $userid]);
+            ['cl' => CONTEXT_COURSE, 'userid' => $userid, 'userid2' => $userid]
+        );
         return $list;
     }
 
@@ -119,18 +124,26 @@ class provider implements
             return;
         }
         $userlist->add_from_sql(
-            'userid', "SELECT userid FROM {local_aiqr_job} WHERE courseid = :courseid",
-            ['courseid' => $context->instanceid]);
+            'userid',
+            "SELECT userid FROM {local_aiqr_job} WHERE courseid = :courseid",
+            ['courseid' => $context->instanceid]
+        );
         $userlist->add_from_sql(
-            'userid', "SELECT userid FROM {local_aiqr_resp} WHERE courseid = :courseid",
-            ['courseid' => $context->instanceid]);
+            'userid',
+            "SELECT userid FROM {local_aiqr_resp} WHERE courseid = :courseid",
+            ['courseid' => $context->instanceid]
+        );
         $userlist->add_from_sql(
-            'assigneeid', "SELECT assigneeid FROM {local_aiqr_action} WHERE courseid = :courseid AND assigneeid > 0",
-            ['courseid' => $context->instanceid]);
+            'assigneeid',
+            "SELECT assigneeid FROM {local_aiqr_action} WHERE courseid = :courseid AND assigneeid > 0",
+            ['courseid' => $context->instanceid]
+        );
         $userlist->add_from_sql(
-            'userid', "SELECT l.userid FROM {local_aiqr_action_log} l JOIN {local_aiqr_action} a ON a.id = l.actionid
+            'userid',
+            "SELECT l.userid FROM {local_aiqr_action_log} l JOIN {local_aiqr_action} a ON a.id = l.actionid
                         WHERE a.courseid = :courseid AND l.userid > 0",
-            ['courseid' => $context->instanceid]);
+            ['courseid' => $context->instanceid]
+        );
     }
 
     /**
@@ -152,7 +165,8 @@ class provider implements
                                        LEFT JOIN {local_aiqr_module} m ON m.jobid = j.id
                                        LEFT JOIN {local_aiqr_completion} c ON c.moduleid = m.id AND c.userid = j.userid
                                            WHERE j.userid = :userid AND j.courseid = :courseid AND j.questionid IS NOT NULL",
-                ['userid' => $userid, 'courseid' => $context->instanceid]);
+                ['userid' => $userid, 'courseid' => $context->instanceid]
+            );
             $data = [];
             foreach ($rows as $r) {
                 $data[] = (object) [
@@ -169,13 +183,19 @@ class provider implements
             }
             if ($data) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_aiquizremedial')], (object) ['modules' => $data]);
+                    [get_string('pluginname', 'local_aiquizremedial')],
+                    (object) ['modules' => $data]
+                );
             }
 
             // Version 1.5.0: responses used by quiz insights.
-            $resp = $DB->get_records('local_aiqr_resp', ['userid' => $userid, 'courseid' => $context->instanceid],
-                'timefinished ASC, slot ASC', 'id, sourcetype, activityid, attemptid, attemptno, slot, fraction, iscorrect,
-                omitted, answerlabel, timefinished');
+            $resp = $DB->get_records(
+                'local_aiqr_resp',
+                ['userid' => $userid, 'courseid' => $context->instanceid],
+                'timefinished ASC, slot ASC',
+                'id, sourcetype, activityid, attemptid, attemptno, slot, fraction, iscorrect,
+                omitted, answerlabel, timefinished'
+            );
             if ($resp) {
                 $out = [];
                 foreach ($resp as $r) {
@@ -186,16 +206,23 @@ class provider implements
                 }
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_aiquizremedial'), get_string('privacy:responses', 'local_aiquizremedial')],
-                    (object) ['responses' => $out]);
+                    (object) ['responses' => $out]
+                );
             }
             $logs = $DB->get_records_sql(
                 "SELECT l.id, l.actionid, a.ruleid, l.fromstatus, l.tostatus, l.comment, l.timecreated
                    FROM {local_aiqr_action_log} l
                    JOIN {local_aiqr_action} a ON a.id = l.actionid
                   WHERE l.userid = :userid AND a.courseid = :courseid
-               ORDER BY l.id", ['userid' => $userid, 'courseid' => $context->instanceid]);
-            $assigned = $DB->get_records('local_aiqr_action', ['assigneeid' => $userid, 'courseid' => $context->instanceid],
-                'id', 'id, ruleid, status, timecreated');
+               ORDER BY l.id",
+                ['userid' => $userid, 'courseid' => $context->instanceid]
+            );
+            $assigned = $DB->get_records(
+                'local_aiqr_action',
+                ['assigneeid' => $userid, 'courseid' => $context->instanceid],
+                'id',
+                'id, ruleid, status, timecreated'
+            );
             if ($logs || $assigned) {
                 $out = ['changes' => [], 'assigned' => []];
                 foreach ($logs as $l) {
@@ -208,7 +235,8 @@ class provider implements
                 }
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_aiquizremedial'), get_string('privacy:actionlog', 'local_aiquizremedial')],
-                    (object) $out);
+                    (object) $out
+                );
             }
         }
     }
@@ -239,9 +267,11 @@ class provider implements
             [$asql, $aparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'act');
             $DB->execute("UPDATE {local_aiqr_action_log} SET userid = 0, comment = NULL
                            WHERE actionid $asql AND userid > 0" . $usersql, $aparams + $inparams);
-            $DB->execute("UPDATE {local_aiqr_action} SET assigneeid = 0
+            $DB->execute(
+                "UPDATE {local_aiqr_action} SET assigneeid = 0
                            WHERE id $asql AND assigneeid > 0" . str_replace('userid', 'assigneeid', $usersql),
-                $aparams + $inparams);
+                $aparams + $inparams
+            );
         }
         $jobids = $DB->get_fieldset_select('local_aiqr_job', 'id', "courseid = :courseid $usersql", $params);
         if (!$jobids) {

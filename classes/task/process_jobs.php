@@ -19,8 +19,6 @@ namespace local_aiquizremedial\task;
 use core\task\scheduled_task;
 use local_aiquizremedial\credit_calculator;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Scheduled task: expand attempts into question jobs, generate modules, retry failures.
  *
@@ -29,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class process_jobs extends scheduled_task {
     /**

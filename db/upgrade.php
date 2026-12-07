@@ -19,10 +19,8 @@
  *
  * @package    local_aiquizremedial
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Upgrade the plugin.
@@ -59,17 +57,21 @@ function xmldb_local_aiquizremedial_upgrade($oldversion) {
 
         // Question-level jobs left in 'processing' by a cron run that died are re-queued
         // so the new task picks them up (previously they were stuck forever).
-        $DB->execute("UPDATE {local_aiqr_job}
+        $DB->execute(
+            "UPDATE {local_aiqr_job}
                          SET status = 'queued', timemodified = :now
                        WHERE status = 'processing' AND questionid IS NOT NULL
                          AND timemodified < :cutoff",
-            ['now' => time(), 'cutoff' => time() - HOURSECS]);
+            ['now' => time(), 'cutoff' => time() - HOURSECS]
+        );
         // Umbrella jobs stuck in 'processing' go back to 'pending'.
-        $DB->execute("UPDATE {local_aiqr_job}
+        $DB->execute(
+            "UPDATE {local_aiqr_job}
                          SET status = 'pending', timemodified = :now
                        WHERE status = 'processing' AND questionid IS NULL
                          AND timemodified < :cutoff",
-            ['now' => time(), 'cutoff' => time() - HOURSECS]);
+            ['now' => time(), 'cutoff' => time() - HOURSECS]
+        );
 
         upgrade_plugin_savepoint(true, 2026092100, 'local', 'aiquizremedial');
     }
@@ -134,8 +136,10 @@ function xmldb_local_aiquizremedial_upgrade($oldversion) {
             $dbman->add_field($table, $field);
         }
         $xmlfile = __DIR__ . '/install.xml';
-        foreach (['local_aiqr_resp', 'local_aiqr_qstats', 'local_aiqr_optstats', 'local_aiqr_actstats',
-                'local_aiqr_action', 'local_aiqr_action_log'] as $tablename) {
+        foreach (
+            ['local_aiqr_resp', 'local_aiqr_qstats', 'local_aiqr_optstats', 'local_aiqr_actstats',
+                'local_aiqr_action', 'local_aiqr_action_log'] as $tablename
+        ) {
             if (!$dbman->table_exists($tablename)) {
                 $dbman->install_one_table_from_xmldb_file($xmlfile, $tablename);
             }
