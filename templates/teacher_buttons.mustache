@@ -1,0 +1,38 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/teacher_buttons
+
+    Teacher buttons on quiz and Knowledge Check pages.
+
+    Context variables required for this template:
+    * reporturl - remedial report link
+    * count - ready modules for this activity
+    * insightsurl - Quiz Insights link
+
+    Example context (json):
+    {
+        "reporturl": "https://example.com/local/aiquizremedial/report.php",
+        "count": 3,
+        "insightsurl": "https://example.com/local/aiquizremedial/insights.php"
+    }
+}}
+<div class="aiqr-teacher-quiz-btn" id="aiqr-teacher-quiz-btn">
+    <a href="{{reporturl}}" class="aiqr-teacher-btn">{{> local_aiquizremedial/icon_pencil }}{{#str}} viewremediallearnings, local_aiquizremedial {{/str}}{{#count}}<span class="aiqr-teacher-btn-badge">{{count}}</span>{{/count}}</a>
+    <a href="{{insightsurl}}" class="aiqr-teacher-btn aiqr-teacher-btn-secondary">{{#str}} quizinsights, local_aiquizremedial {{/str}}</a>
+    {{^count}}<span class="aiqr-muted">{{#str}} noremedialforquiz, local_aiquizremedial {{/str}}</span>{{/count}}
+</div>

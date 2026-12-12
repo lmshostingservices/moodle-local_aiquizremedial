@@ -90,33 +90,34 @@ if ($hassiteconfig) {
         get_string('connection_heading_desc', 'local_aiquizremedial')
     ));
 
-    $centralconfigstatus = '';
+    // Version 1.7.0: status box built with the Output API and language strings.
     $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+    $centrallink = '';
     if (file_exists($aiconfiglib)) {
         require_once($aiconfiglib);
         $centralsiteid = function_exists('local_aiconfig_get_siteid') ? local_aiconfig_get_siteid() : '';
         $centralapikey = function_exists('local_aiconfig_get_apikey') ? local_aiconfig_get_apikey() : '';
         if (!empty($centralsiteid) && !empty($centralapikey)) {
-            $centralconfigstatus = '<div style="background:#d4edda;border:1px solid #c3e6cb;padding:10px 14px;'
-                . 'border-radius:4px;margin-bottom:12px;">'
-                . '<strong>&#10004; Central Config active</strong> &mdash; Site ID and API Key are being provided by '
-                . 'AI Grader Central Config (<code>local_aiconfig</code>). '
-                . 'The fields below are optional overrides.</div>';
+            $centralstate = 'active';
+            $centralclass = 'alert-success';
         } else {
-            $centralconfigstatus = '<div style="background:#fff3cd;border:1px solid #ffeaa7;padding:10px 14px;'
-                . 'border-radius:4px;margin-bottom:12px;">'
-                . '<strong>&#9888; Central Config installed but incomplete</strong> &mdash; '
-                . 'Please configure Site ID and API Key in '
-                . '<a href="' . $CFG->wwwroot . '/admin/settings.php?section=local_aiconfig">AI Grader Central Config</a>, '
-                . 'or enter them below as local overrides.</div>';
+            $centralstate = 'incomplete';
+            $centralclass = 'alert-warning';
+            $centrallink = \html_writer::link(
+                new moodle_url('/admin/settings.php', ['section' => 'local_aiconfig']),
+                get_string('centralconfig_link', 'local_aiquizremedial'),
+                ['class' => 'ms-1']
+            );
         }
     } else {
-        $centralconfigstatus = '<div style="background:#f8f9fa;border:1px solid #dee2e6;padding:10px 14px;'
-            . 'border-radius:4px;margin-bottom:12px;">'
-            . '<strong>Central Config not installed</strong> &mdash; Install <a href="' . $CFG->wwwroot
-            . '/admin/search.php#local_aiconfig">AI Grader Central Config</a> '
-            . 'to share Site ID and API Key across all AI Grader plugins, or enter them below.</div>';
+        $centralstate = 'missing';
+        $centralclass = 'alert-secondary';
     }
+    $centralconfigstatus = \html_writer::div(
+        \html_writer::tag('strong', get_string('centralconfig_' . $centralstate . '_title', 'local_aiquizremedial')) . ' ' .
+        s(get_string('centralconfig_' . $centralstate . '_desc', 'local_aiquizremedial')) . $centrallink,
+        'alert ' . $centralclass . ' py-2'
+    );
 
     // Bring your own AI: say which parts run on the site's own AI.
     $ownparts = [];

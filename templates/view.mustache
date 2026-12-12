@@ -1,0 +1,157 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/view
+
+    Revision module page: the learner's original answer, the tutor lesson (per language),
+    the quick check (or a read-only teacher review) and navigation.
+
+    Context variables required for this template:
+    * backurl, activityurl - navigation links
+    * from - "From quiz: ..." line, may be empty
+    * youranswer - questionhtml, response (optional)
+    * mediabar, audio (src, autoplay), haslanguages, languages (code, name, selected)
+    * langblocks - code, hidden, lesson (see local_aiquizremedial/lesson)
+    * hasimagenotes, imagenotes - teacher-only picture status notes
+    * teacherreview - prompt, options (label, correct), alert (class, text)
+    * form - action, moduleid, sesskey, transfer, prompt, options (index, id, label)
+    * completed - the learner finished this module
+    * status, attempts - status line
+
+    Example context (json):
+    {
+        "backurl": "https://example.com/local/aiquizremedial/index.php",
+        "activityurl": "https://example.com/mod/quiz/view.php?q=1",
+        "from": "From quiz: Conveyor safety",
+        "youranswer": {"questionhtml": "<p>What must you do first?</p>", "response": "Press stop"},
+        "mediabar": false,
+        "audio": null,
+        "haslanguages": false,
+        "languages": [],
+        "langblocks": [],
+        "hasimagenotes": false,
+        "imagenotes": [],
+        "teacherreview": null,
+        "form": {"action": "https://example.com/local/aiquizremedial/submit.php", "moduleid": 1, "sesskey": "abc",
+            "transfer": true, "prompt": "Which comes first?", "options": [{"index": 0, "id": "opt_0", "label": "Isolate"}]},
+        "completed": false,
+        "status": "Not started",
+        "attempts": 0
+    }
+}}
+<div class="aiqr-view">
+    <a href="{{backurl}}" class="btn btn-secondary btn-sm mb-3 me-2 mr-2">{{#str}} backtomymodules, local_aiquizremedial {{/str}}</a>
+    {{#activityurl}}
+    <a href="{{activityurl}}" class="btn btn-primary btn-sm mb-3">{{#str}} backtoquiz, local_aiquizremedial {{/str}}</a>
+    {{/activityurl}}
+
+    <h2>{{#str}} fixmodule_heading, local_aiquizremedial {{/str}}</h2>
+    {{#from}}<p class="text-muted">{{{from}}}</p>{{/from}}
+
+    {{#youranswer}}
+    <div class="card mb-3 aiqr-section-card aiqr-your-answer-card">
+        <div class="card-body">
+            <h4>{{#str}} youranswer_heading, local_aiquizremedial {{/str}}</h4>
+            {{#questionhtml}}<div class="aiqr-original-question">{{{questionhtml}}}</div>{{/questionhtml}}
+            {{#response}}
+            <div class="aiqr-student-response">
+                <span class="aiqr-student-response-label">{{#str}} youselected_label, local_aiquizremedial {{/str}}</span>
+                <span class="aiqr-student-response-value">{{response}}</span>
+            </div>
+            {{/response}}
+        </div>
+    </div>
+    {{/youranswer}}
+
+    <div class="aiqr-lesson" id="aiqr-lesson">
+        {{#mediabar}}
+        <div class="aiqr-media-bar">
+            {{#audio}}
+            <span class="aiqr-media-label">{{#str}} listen_label, local_aiquizremedial {{/str}}</span>
+            <audio controls src="{{src}}" class="aiqr-audio-player" id="aiqr-audio-main" preload="metadata"{{#autoplay}} autoplay{{/autoplay}}></audio>
+            {{/audio}}
+            {{#haslanguages}}
+            <select id="aiqr-lang-select" name="aiqrlang" class="form-select custom-select aiqr-lang-select" aria-label="{{#str}} choose_language, local_aiquizremedial {{/str}}">
+                {{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}
+            </select>
+            {{/haslanguages}}
+        </div>
+        {{/mediabar}}
+        {{#langblocks}}
+        <div class="aiqr-lesson-lang" data-lang="{{code}}" lang="{{code}}"{{#hidden}} hidden{{/hidden}}>
+            {{#lesson}}{{> local_aiquizremedial/lesson }}{{/lesson}}
+        </div>
+        {{/langblocks}}
+    </div>
+
+    {{#hasimagenotes}}
+    <div class="aiqr-image-status">{{#imagenotes}}<div>{{text}}</div>{{/imagenotes}}</div>
+    {{/hasimagenotes}}
+
+    {{#teacherreview}}
+    <div class="card mb-3 aiqr-section-card">
+        <div class="card-body">
+            <h4>{{#str}} section_quickcheck, local_aiquizremedial {{/str}} <small class="text-muted">{{#str}} teacherreview_readonly, local_aiquizremedial {{/str}}</small></h4>
+            <p>{{prompt}}</p>
+            {{#options}}
+            <div class="aiqr-option-wrapper{{#correct}} aiqr-option-correct{{/correct}}">
+                <span>{{label}}{{#correct}} <span class="badge bg-success text-white ms-1">{{#str}} teacherreview_correctanswer, local_aiquizremedial {{/str}}</span>{{/correct}}</span>
+            </div>
+            {{/options}}
+            {{#alert}}<div class="alert {{class}} mt-3">{{text}}</div>{{/alert}}
+        </div>
+    </div>
+    {{/teacherreview}}
+
+    {{#form}}
+    <div class="card mb-3 aiqr-section-card">
+        <div class="card-body">
+            <h4>{{#str}} section_quickcheck, local_aiquizremedial {{/str}}</h4>
+            {{#transfer}}<p class="aiqr-quickcheck-sub">{{#str}} quickcheck_transfer, local_aiquizremedial {{/str}}</p>{{/transfer}}
+            <form method="post" action="{{action}}">
+                <input type="hidden" name="moduleid" value="{{moduleid}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <fieldset>
+                    <legend class="aiqr-quickcheck-prompt">{{prompt}}</legend>
+                    {{#options}}
+                    <div class="aiqr-option-wrapper">
+                        <input type="radio" name="choice" value="{{index}}" id="{{id}}" required>
+                        <label for="{{id}}">{{label}}</label>
+                    </div>
+                    {{/options}}
+                </fieldset>
+                <input type="submit" value="{{#str}} checkanswer, local_aiquizremedial {{/str}}" class="btn btn-primary mt-3">
+            </form>
+        </div>
+    </div>
+    {{/form}}
+
+    {{#completed}}
+    <div class="alert alert-success">{{#str}} module_completed, local_aiquizremedial {{/str}}</div>
+    <div class="mt-3 d-flex flex-wrap gap-2">
+        {{#activityurl}}<a href="{{activityurl}}" class="btn btn-primary me-2 mr-2 mb-2">{{#str}} backtoquiz, local_aiquizremedial {{/str}}</a>{{/activityurl}}
+        <a href="{{backurl}}" class="btn btn-secondary mb-2">{{#str}} backtomymodules, local_aiquizremedial {{/str}}</a>
+    </div>
+    {{/completed}}
+
+    <div class="mt-4 mb-3 aiqr-bottom-nav d-flex flex-wrap gap-2">
+        <a href="{{backurl}}" class="btn btn-secondary me-2 mr-2 mb-2">{{#str}} backtomodules, local_aiquizremedial {{/str}}</a>
+        {{#activityurl}}<a href="{{activityurl}}" class="btn btn-outline-primary mb-2">{{#str}} backtoquiz, local_aiquizremedial {{/str}}</a>{{/activityurl}}
+    </div>
+
+    <p class="aiqr-status-bar">{{#str}} status_label, local_aiquizremedial {{/str}}: {{status}} | {{#str}} attempts_label, local_aiquizremedial {{/str}}: {{attempts}}</p>
+</div>

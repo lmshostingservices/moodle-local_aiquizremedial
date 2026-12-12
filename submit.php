@@ -26,12 +26,12 @@ require_once('../../config.php');
 require_once(__DIR__ . '/lib.php');
 
 $moduleid = required_param('moduleid', PARAM_INT);
-require_sesskey();
 
 global $DB, $USER, $OUTPUT, $PAGE;
 
 // Require login before any DB access.
 require_login();
+require_sesskey();
 
 $module = $DB->get_record('local_aiquizremedial_module', ['id' => $moduleid], '*', MUST_EXIST);
 $job    = $DB->get_record('local_aiquizremedial_job', ['id' => $module->jobid], '*', MUST_EXIST);
@@ -40,9 +40,11 @@ require_login($job->courseid);
 
 $context = context_course::instance($job->courseid);
 
-if ((int) $job->userid !== (int) $USER->id && !has_capability('local/aiquizremedial:viewall', $context)) {
+// Only the learner answers their own quick check; teachers review modules read-only (v1.7.0).
+if ((int) $job->userid !== (int) $USER->id) {
     throw new required_capability_exception($context, 'local/aiquizremedial:viewown', 'nopermissions', '');
 }
+require_capability('local/aiquizremedial:viewown', $context);
 
 $completion = $DB->get_record('local_aiquizremedial_compl', ['moduleid' => $moduleid, 'userid' => $USER->id]);
 if (!$completion) {
@@ -56,6 +58,11 @@ if (!$completion) {
         'timemodified'   => time(),
     ];
     $completion->id = $DB->insert_record('local_aiquizremedial_compl', $completion);
+}
+
+if ($completion->state === 'complete') {
+    // Already finished: nothing to record (a resubmitted form must not add attempts).
+    redirect(new moodle_url('/local/aiquizremedial/view.php', ['moduleid' => $moduleid]));
 }
 
 $check    = json_decode($module->check_question_json, true);
@@ -80,20 +87,10 @@ $DB->update_record('local_aiquizremedial_compl', $completion);
 // Build the activity URL so we can offer a "Back to Quiz / Activity" button on the result page.
 $activityurl = null;
 $sourcetype  = $job->sourcetype ?? 'quiz';
-if ($sourcetype === 'knowledgecheck' && !empty($job->kcid)) {
-    try {
-        $kccmrecord = $DB->get_record_sql(
-            "SELECT cm.id FROM {course_modules} cm
-               JOIN {modules} m ON m.id = cm.module
-              WHERE cm.instance = :kcid AND m.name = 'aiknowledgecheck'",
-            ['kcid' => $job->kcid]
-        );
-        if ($kccmrecord) {
-            $activityurl = new moodle_url('/mod/aiknowledgecheck/view.php', ['id' => $kccmrecord->id]);
-        }
-    } catch (\Throwable $e) {
-        // Silently continue.
-        unset($e);
+if ($sourcetype === 'knowledgecheck' && !empty($job->kcid) && \local_aiquizremedial\helper::kc_installed()) {
+    $kccm = get_coursemodule_from_instance('aiknowledgecheck', $job->kcid, $job->courseid);
+    if ($kccm) {
+        $activityurl = new moodle_url('/mod/aiknowledgecheck/view.php', ['id' => $kccm->id]);
     }
 } else if (!empty($job->quizid)) {
     $activityurl = new moodle_url('/mod/quiz/view.php', ['q' => $job->quizid]);
@@ -105,177 +102,73 @@ $PAGE->set_title(get_string('feedback_title', 'local_aiquizremedial'));
 $PAGE->set_heading(get_string('feedback_title', 'local_aiquizremedial'));
 $PAGE->set_pagelayout('standard');
 
-// FIX-RL-FEEDBACK-AUTOPLAY: Read the playback mode setting so feedback audio
-// auto-plays when the admin has enabled it. Teachers are excluded (they never
-// reach submit.php via normal flow, but we guard defensively).
+// FIX-RL-FEEDBACK-AUTOPLAY: feedback audio auto-plays when the admin has enabled it.
 $voiceoverplayback = get_config('local_aiquizremedial', 'voiceoverplayback') ?: 'manual';
-$isteacherview     = ((int) $job->userid !== (int) $USER->id)
-                     && has_capability('local/aiquizremedial:viewall', $context);
-$autoplayenabled   = !$isteacherview && ($voiceoverplayback === 'auto');
-
-echo $OUTPUT->header();
-
-if ($iscorrect) {
-    echo html_writer::tag('h2', get_string('correct_heading', 'local_aiquizremedial'), ['class' => 'aiqr-result-correct']);
-} else {
-    echo html_writer::tag('h2', get_string('incorrect_heading', 'local_aiquizremedial'), ['class' => 'aiqr-result-incorrect']);
-}
+$autoplayenabled   = ($voiceoverplayback === 'auto');
 
 $fb = $feedback[$choice] ?? null;
+$data = [
+    'correct' => $iscorrect,
+    'reveal' => '',
+    'feedbackhtml' => '',
+    'audio' => null,
+    'showcard' => false,
+    'reveal_card' => false,
+    'completed' => $completion->state === 'complete',
+    'activityurl' => $activityurl ? $activityurl->out(false) : null,
+    'moduleurl' => (new moodle_url('/local/aiquizremedial/view.php', ['moduleid' => $moduleid]))->out(false),
+    'mymodulesurl' => (new moodle_url('/local/aiquizremedial/index.php', ['courseid' => $job->courseid]))->out(false),
+];
 
-// FIX-QR-QA-FORMAT: On the second wrong attempt, show a single clean sentence that
-// immediately reveals the correct answer in the format:
-// "Your answer is not correct, the [correct answer] is [correct explanation]."
-// This replaces the old two-section (wrong-explain + correct-reveal) approach.
+// FIX-QR-QA-FORMAT: on the second wrong attempt, one clean sentence reveals the correct answer.
 if (!$iscorrect && $completion->attempts_count >= 2) {
     $options     = $check['options'] ?? [];
     $correcttext = isset($options[$correct]) ? (string) $options[$correct] : '';
     $correctfb   = $feedback[$correct] ?? null;
 
-    // Strip the "That's correct." prefix from the correct feedback explanation.
+    // Strip the "That's correct." prefix the AI writes at the start of the correct feedback.
     $correctexplain = '';
     if ($correctfb && !empty($correctfb['explain'])) {
-        $correctexplain = preg_replace('/^That\'?s correct\.?\s*/i', '', $correctfb['explain']);
-        $correctexplain = trim($correctexplain);
+        $correctexplain = trim(preg_replace('/^That\'?s correct\.?\s*/i', '', $correctfb['explain']));
     }
 
-    // Build the unified reveal sentence.
-    // Use the explanation directly (it already names the correct answer and explains it),
-    // so there is no need to prepend "the [X] is" — that creates a doubled/awkward phrase.
-    $revealsentence = '';
-    if (!empty($correctexplain)) {
-        $revealsentence = 'Your answer is incorrect. ' . s($correctexplain);
-    } else if (!empty($correcttext)) {
-        $revealsentence = 'Your answer is incorrect. The correct answer is ' . s($correcttext) . '.';
+    // The explanation already names the correct answer, so it is used as it is.
+    $reveal = '';
+    if ($correctexplain !== '') {
+        $reveal = get_string('reveal_incorrect_explained', 'local_aiquizremedial', $correctexplain);
+    } else if ($correcttext !== '') {
+        $reveal = get_string('reveal_incorrect_answer', 'local_aiquizremedial', $correcttext);
     }
-
-    echo html_writer::start_div('card mb-3 aiqr-section-card border-warning');
-    echo html_writer::start_div('card-body');
-
-    if (!empty($revealsentence)) {
-        echo html_writer::tag('p', $revealsentence, ['class' => 'aiqr-feedback-text mb-0']);
+    $data['showcard'] = true;
+    $data['reveal_card'] = true;
+    if ($reveal !== '') {
+        $data['reveal'] = $reveal;
     } else if ($fb && !empty($fb['explain'])) {
-        echo html_writer::div(format_text($fb['explain'], FORMAT_HTML), 'aiqr-feedback-text');
+        $data['feedbackhtml'] = format_text($fb['explain'], FORMAT_HTML, ['context' => $context]);
     }
 
-    // Version 1.2.29 FIX-VOICEOVER-MISMATCH: The stored $correctfb['audio_url'] was generated
-    // at content-creation time from "That's correct. [explanation]". The displayed
-    // $revealsentence strips "That's correct." and prepends "Your answer is incorrect."
-    // so playing the stored audio creates an audio/text mismatch (audio says "Correct.",
-    // screen says "Incorrect.").
-    //
-    // Fix: generate fresh TTS from the same plain-text reveal string that is displayed,
-    // so audio and text are guaranteed to match. If voiceover is disabled or TTS fails,
-    // show no audio player (silence is better than "Correct." playing on an incorrect answer).
-    $attempt2audiourl = '';
-    if (\local_aiquizremedial\credit_calculator::is_voiceover_enabled()) {
-        // Build the plain-text TTS input — same content as $revealsentence but without
-        // the s() HTML encoding that is applied for on-screen display.
-        $ttsplaintext = '';
-        if (!empty($correctexplain)) {
-            $ttsplaintext = 'Your answer is incorrect. ' . $correctexplain;
-        } else if (!empty($correcttext)) {
-            $ttsplaintext = 'Your answer is incorrect. The correct answer is ' . $correcttext . '.';
-        }
-        if (!empty($ttsplaintext)) {
-            $attempt2audiourl = local_aiquizremedial_tts_generate($ttsplaintext) ?? '';
+    // Version 1.2.29 FIX-VOICEOVER-MISMATCH: the stored audio for the correct option says
+    // "That's correct.", so fresh narration is made from the same sentence that is shown.
+    // If voiceover is off or fails, no player is shown.
+    if ($reveal !== '' && \local_aiquizremedial\credit_calculator::is_voiceover_enabled()) {
+        $audiourl = local_aiquizremedial_tts_generate($reveal) ?? '';
+        if ($audiourl !== '') {
+            $data['audio'] = ['src' => $audiourl, 'autoplay' => $autoplayenabled, 'extraclass' => 'mt-2'];
         }
     }
-    if (!empty($attempt2audiourl)) {
-        $attempt2attrs = [
-            'controls' => 'controls',
-            'src'      => $attempt2audiourl,
-            'class'    => 'aiqr-audio-player mt-2',
-            'id'       => 'aiqr-feedback-audio',
-        ];
-        if ($autoplayenabled) {
-            $attempt2attrs['autoplay'] = 'autoplay';
-        }
-        echo html_writer::tag('audio', '', $attempt2attrs);
-    }
-
-    echo html_writer::end_div();
-    echo html_writer::end_div();
 } else if ($fb) {
-    // First wrong attempt (or correct) — show only the student's feedback card.
-    echo html_writer::start_div('card mb-3 aiqr-section-card');
-    echo html_writer::start_div('card-body');
-    echo html_writer::div(format_text($fb['explain'] ?? '', FORMAT_HTML), 'aiqr-feedback-text');
-
+    // First wrong attempt (or correct): the feedback for the chosen option.
+    $data['showcard'] = true;
+    $data['feedbackhtml'] = format_text($fb['explain'] ?? '', FORMAT_HTML, ['context' => $context]);
     if (!empty($fb['audio_url'])) {
-        $fbaudioattrs = [
-            'controls' => 'controls',
-            'src'      => $fb['audio_url'],
-            'class'    => 'aiqr-audio-player',
-            'id'       => 'aiqr-feedback-audio',
-        ];
-        if ($autoplayenabled) {
-            $fbaudioattrs['autoplay'] = 'autoplay';
-        }
-        echo html_writer::tag('audio', '', $fbaudioattrs);
+        $data['audio'] = ['src' => $fb['audio_url'], 'autoplay' => $autoplayenabled, 'extraclass' => ''];
     }
-    echo html_writer::end_div();
-    echo html_writer::end_div();
 }
 
-if ($completion->state === 'complete') {
-    echo html_writer::div(
-        get_string('module_completed', 'local_aiquizremedial'),
-        'alert alert-success'
-    );
-    // Prominent navigation buttons after completion.
-    echo html_writer::start_div('mt-3 d-flex flex-wrap gap-2');
-    if ($activityurl) {
-        echo html_writer::link(
-            $activityurl,
-            get_string('backtoquiz', 'local_aiquizremedial'),
-            ['class' => 'btn btn-primary mr-2 mb-2']
-        );
-    }
-    $mymodulesurl = new moodle_url('/local/aiquizremedial/index.php', ['courseid' => $job->courseid]);
-    echo html_writer::link(
-        $mymodulesurl,
-        get_string('backtomymodules', 'local_aiquizremedial'),
-        ['class' => 'btn btn-secondary mr-2 mb-2']
-    );
-    echo html_writer::end_div();
-} else {
-    echo html_writer::div(
-        get_string('tryagain', 'local_aiquizremedial'),
-        'alert alert-info'
-    );
-    // Navigation buttons when not yet complete.
-    echo html_writer::start_div('mt-3 d-flex flex-wrap gap-2');
-    $returnurl = new moodle_url('/local/aiquizremedial/view.php', ['moduleid' => $moduleid]);
-    echo html_writer::link(
-        $returnurl,
-        get_string('backtomodule', 'local_aiquizremedial'),
-        ['class' => 'btn btn-primary mr-2 mb-2']
-    );
-    $mymodulesurl = new moodle_url('/local/aiquizremedial/index.php', ['courseid' => $job->courseid]);
-    echo html_writer::link(
-        $mymodulesurl,
-        get_string('backtomymodules', 'local_aiquizremedial'),
-        ['class' => 'btn btn-outline-secondary mb-2']
-    );
-    echo html_writer::end_div();
+if ($autoplayenabled && $data['audio']) {
+    $PAGE->requires->js_call_amd('local_aiquizremedial/lesson', 'autoplay', ['aiqr-feedback-audio']);
 }
 
-// FIX-RL-FEEDBACK-AUTOPLAY: JS canplaythrough fallback — mirrors the same
-// pattern used in view.php for the module voiceover. Browsers that block
-// the HTML autoplay attribute will still play once enough data is buffered.
-if ($autoplayenabled) {
-    echo html_writer::tag('script', '
-(function (){
-  var aud = document.getElementById("aiqr-feedback-audio");
-  if (!aud) { return; }
-  aud.addEventListener("canplaythrough", function onCpt() {
-    aud.removeEventListener("canplaythrough", onCpt);
-    aud.play().catch(function (){});
-  }, {once: true});
-  aud.play().catch(function (){});
-})();
-', ['type' => 'text/javascript']);
-}
-
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_aiquizremedial/feedback', $data);
 echo $OUTPUT->footer();

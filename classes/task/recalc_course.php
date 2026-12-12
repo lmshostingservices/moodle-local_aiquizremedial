@@ -29,6 +29,6 @@ class recalc_course extends \core\task\adhoc_task {
      */
     public function execute(): void {
         $data = $this->get_custom_data();
-        compute_insights::run_for((int) ($data->courseid ?? 0));
+        compute_insights::run_for((int) ($data->courseid ?? 0), !empty($data->full));
     }
 }

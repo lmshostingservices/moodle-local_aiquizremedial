@@ -134,7 +134,7 @@ class byok {
             'local_aiquizremedial',
             '',
             null,
-            'Your AI did not return a usable revision module: ' . substr((string) ($data['error'] ?? ''), 0, 300)
+            get_string('error_ownai_module', 'local_aiquizremedial', substr((string) ($data['error'] ?? ''), 0, 300))
         );
     }
 
@@ -161,7 +161,7 @@ class byok {
         self::hooks();
         [$status, $data] = engine::translate($text, $language);
         if ($status !== 200) {
-            throw new \RuntimeException((string) ($data['error'] ?? 'Translation failed'));
+            throw new \RuntimeException((string) ($data['error'] ?? get_string('error_translation', 'local_aiquizremedial')));
         }
         return ['translated_text' => $data['translated_text'], 'audio_url' => $data['audio_url']];
     }
@@ -185,7 +185,8 @@ class byok {
             $bytes = \local_aiconfig\byok\ai::image(self::COMPONENT, $prompt, ['size' => '1024x1536', 'quality' => 'medium']);
             $info = @getimagesizefromstring($bytes);
             if (!$info || !in_array($info['mime'], ['image/png', 'image/jpeg', 'image/webp'], true)) {
-                return ['ok' => false, 'retryable' => true, 'http' => 200, 'error' => 'Your AI returned no usable picture.'];
+                return ['ok' => false, 'retryable' => true, 'http' => 200,
+                    'error' => get_string('error_ownai_nopicture', 'local_aiquizremedial')];
             }
             $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$info['mime']];
             $filename = random_string(32) . '.' . $ext;
@@ -201,7 +202,7 @@ class byok {
                 'modelIdentitySource' => 'requested', 'fallback' => false, 'promptMode' => $mode]];
         } catch (\Throwable $e) {
             return ['ok' => false, 'retryable' => true, 'http' => 0,
-                'error' => \core_text::substr('Your AI could not make the picture: ' . $e->getMessage(), 0, 300)];
+                'error' => \core_text::substr(get_string('error_ownai_picture', 'local_aiquizremedial', $e->getMessage()), 0, 300)];
         }
     }
 

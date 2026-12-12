@@ -265,7 +265,8 @@ if ($download !== '' && $q->view === 'actions') {
         return $t ? userdate((int) $t, '%Y-%m-%d %H:%M') : '';
     };
     if ($export === 'log') {
-        $columns = ['actionid' => 'Action ID', 'rule' => get_string('col_rule', 'local_aiquizremedial'),
+        $columns = ['actionid' => get_string('col_actionid', 'local_aiquizremedial'),
+            'rule' => get_string('col_rule', 'local_aiquizremedial'),
             'action' => get_string('col_action', 'local_aiquizremedial'), 'time' => get_string('time'),
             'user' => get_string('user'), 'change' => get_string('col_change', 'local_aiquizremedial'),
             'note' => get_string('col_note', 'local_aiquizremedial'), 'evidence' => get_string(
@@ -328,7 +329,7 @@ if ($download !== '' && $q->view === 'actions') {
 }
 
 // Page.
-$PAGE->requires->js_init_code(charts::tooltip_js(), true);
+$PAGE->requires->js_call_amd('local_aiquizremedial/tooltip', 'init');
 $filterfields = ['search', 'category', 'course', 'cohort', 'group', 'teacher', 'source', 'activity', 'dates'];
 $options = filters::options($q, $filterfields);
 $liveactions = $iq->actions(['live' => true]);

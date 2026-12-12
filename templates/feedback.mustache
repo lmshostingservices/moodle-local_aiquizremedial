@@ -1,0 +1,72 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/feedback
+
+    Quick check result page.
+
+    Context variables required for this template:
+    * correct - the learner chose the right answer
+    * showcard - show the feedback card
+    * reveal_card - second wrong attempt (card has a warning border)
+    * reveal - sentence that reveals the correct answer, may be empty
+    * feedbackhtml - formatted feedback for the chosen option, may be empty
+    * audio - src, autoplay, extraclass (optional)
+    * completed - the module is complete
+    * activityurl, moduleurl, mymodulesurl - navigation links
+
+    Example context (json):
+    {
+        "correct": false,
+        "showcard": true,
+        "reveal_card": true,
+        "reveal": "Your answer is incorrect. Isolate and lock the conveyor first.",
+        "feedbackhtml": "",
+        "audio": null,
+        "completed": true,
+        "activityurl": "https://example.com/mod/quiz/view.php?q=1",
+        "moduleurl": "https://example.com/local/aiquizremedial/view.php?moduleid=1",
+        "mymodulesurl": "https://example.com/local/aiquizremedial/index.php?courseid=2"
+    }
+}}
+{{#correct}}<h2 class="aiqr-result-correct">{{#str}} correct_heading, local_aiquizremedial {{/str}}</h2>{{/correct}}
+{{^correct}}<h2 class="aiqr-result-incorrect">{{#str}} incorrect_heading, local_aiquizremedial {{/str}}</h2>{{/correct}}
+
+{{#showcard}}
+<div class="card mb-3 aiqr-section-card{{#reveal_card}} border-warning{{/reveal_card}}">
+    <div class="card-body">
+        {{#reveal}}<p class="aiqr-feedback-text mb-0">{{reveal}}</p>{{/reveal}}
+        {{#feedbackhtml}}<div class="aiqr-feedback-text">{{{feedbackhtml}}}</div>{{/feedbackhtml}}
+        {{#audio}}<audio controls src="{{src}}" class="aiqr-audio-player {{extraclass}}" id="aiqr-feedback-audio"{{#autoplay}} autoplay{{/autoplay}}></audio>{{/audio}}
+    </div>
+</div>
+{{/showcard}}
+
+{{#completed}}
+<div class="alert alert-success">{{#str}} module_completed, local_aiquizremedial {{/str}}</div>
+<div class="mt-3 d-flex flex-wrap gap-2">
+    {{#activityurl}}<a href="{{activityurl}}" class="btn btn-primary me-2 mr-2 mb-2">{{#str}} backtoquiz, local_aiquizremedial {{/str}}</a>{{/activityurl}}
+    <a href="{{mymodulesurl}}" class="btn btn-secondary me-2 mr-2 mb-2">{{#str}} backtomymodules, local_aiquizremedial {{/str}}</a>
+</div>
+{{/completed}}
+{{^completed}}
+<div class="alert alert-info">{{#str}} tryagain, local_aiquizremedial {{/str}}</div>
+<div class="mt-3 d-flex flex-wrap gap-2">
+    <a href="{{moduleurl}}" class="btn btn-primary me-2 mr-2 mb-2">{{#str}} backtomodule, local_aiquizremedial {{/str}}</a>
+    <a href="{{mymodulesurl}}" class="btn btn-outline-secondary mb-2">{{#str}} backtomymodules, local_aiquizremedial {{/str}}</a>
+</div>
+{{/completed}}

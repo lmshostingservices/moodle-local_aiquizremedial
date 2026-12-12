@@ -160,78 +160,53 @@ class lesson {
     }
 
     /**
-     * Render the 4-card lesson.
+     * Template data for the 4-card lesson (local_aiquizremedial/lesson).
      *
      * @param array $lesson normalised lesson
      * @param string|null $imageurl AI image (placed on the "See it at work" card)
      * @param bool $teacherview show the misconception diagnosis to teachers
-     * @return string HTML
+     * @return array
      */
-    public static function render(array $lesson, ?string $imageurl, bool $teacherview): string {
-        $html = '';
-        if ($lesson['answer_strip'] !== '') {
-            $html .= \html_writer::div(
-                \html_writer::span(self::icon('check'), 'aiqr-answer-strip-icon') .
-                \html_writer::span(s($lesson['answer_strip']), 'aiqr-answer-strip-text'),
-                'aiqr-answer-strip'
-            );
-        }
-
-        $html .= \html_writer::start_div('aiqr-lesson-grid');
+    public static function export(array $lesson, ?string $imageurl, bool $teacherview): array {
+        $cards = [];
         $n = 0;
         foreach ($lesson['cards'] as $card) {
             $n++;
             $heading = $card['heading'] !== '' ? $card['heading'] : self::default_heading($card['id']);
-            $body = \html_writer::tag('p', nl2br(s($card['body'])), ['class' => 'aiqr-lesson-body']);
-            if ($card['id'] === 'example' && !empty($imageurl)) {
-                $body .= self::image($imageurl);
-            }
-            $html .= self::card($card['id'], $n, $heading, $body);
+            $image = ($card['id'] === 'example' && !empty($imageurl)) ? $imageurl : null;
+            $cards[] = self::card($card['id'], $n, $heading, $card['body'], $image);
         }
-        $html .= \html_writer::end_div();
-
-        if ($lesson['takeaway'] !== '') {
-            $html .= \html_writer::div(
-                \html_writer::span(get_string('takeaway_label', 'local_aiquizremedial'), 'aiqr-takeaway-label') .
-                \html_writer::span(s($lesson['takeaway']), 'aiqr-takeaway-text'),
-                'aiqr-takeaway'
-            );
-        }
-        if ($teacherview && $lesson['misconception_diagnosis'] !== '') {
-            $html .= \html_writer::div(
-                \html_writer::tag('strong', get_string('tutornote', 'local_aiquizremedial') . ' ') .
-                s($lesson['misconception_diagnosis']),
-                'aiqr-tutor-note'
-            );
-        }
-        return $html;
+        return [
+            'answerstrip' => $lesson['answer_strip'],
+            'checkicon' => self::icon('check'),
+            'single' => false,
+            'cards' => $cards,
+            'takeaway' => $lesson['takeaway'],
+            'tutornote' => $teacherview ? $lesson['misconception_diagnosis'] : '',
+        ];
     }
 
     /**
-     * Render an older module (explain_text + optional "Pro Tip") with the same card styling.
+     * Template data for an older module (explain_text + optional "Pro Tip") with the same card styling.
      *
      * @param string $explaintext
      * @param string|null $imageurl
-     * @return string HTML
+     * @return array
      */
-    public static function render_legacy(string $explaintext, ?string $imageurl): string {
+    public static function export_legacy(string $explaintext, ?string $imageurl): array {
         [$main, $tip] = self::split_legacy($explaintext);
-        $html = \html_writer::start_div('aiqr-lesson-grid' . ($tip === '' ? ' aiqr-lesson-grid-single' : ''));
-        $body = \html_writer::tag('p', nl2br(s($main)), ['class' => 'aiqr-lesson-body']);
-        if (!empty($imageurl)) {
-            $body .= self::image($imageurl);
-        }
-        $html .= self::card('principle', 1, self::default_heading('principle'), $body);
+        $cards = [self::card('principle', 1, self::default_heading('principle'), $main, $imageurl ?: null)];
         if ($tip !== '') {
-            $html .= self::card(
-                'hook',
-                2,
-                self::default_heading('hook'),
-                \html_writer::tag('p', nl2br(s($tip)), ['class' => 'aiqr-lesson-body'])
-            );
+            $cards[] = self::card('hook', 2, self::default_heading('hook'), $tip, null);
         }
-        $html .= \html_writer::end_div();
-        return $html;
+        return [
+            'answerstrip' => '',
+            'checkicon' => '',
+            'single' => $tip === '',
+            'cards' => $cards,
+            'takeaway' => '',
+            'tutornote' => '',
+        ];
     }
 
     /**
@@ -256,53 +231,30 @@ class lesson {
     }
 
     /**
-     * Explanation image. The service returns 864×1536 portrait images, so the image is shown
-     * whole (never cropped) at a sensible height, and opens full size in a new tab.
-     *
-     * @param string $url
-     * @return string
-     */
-    protected static function image(string $url): string {
-        $img = \html_writer::empty_tag('img', [
-            'src' => $url, 'alt' => get_string('explain_image_alt', 'local_aiquizremedial'),
-            'class' => 'aiqr-lesson-image', 'loading' => 'lazy',
-        ]);
-        return \html_writer::tag(
-            'figure',
-            \html_writer::link(
-                $url,
-                $img,
-                ['target' => '_blank', 'rel' => 'noopener',
-                'title' => get_string(
-                    'image_open',
-                    'local_aiquizremedial'
-                )]
-            ),
-            ['class' => 'aiqr-lesson-figure']
-        );
-    }
-
-    /**
-     * One card.
+     * One card. The explanation image is shown whole (the service returns portrait images)
+     * and opens full size in a new tab.
      *
      * @param string $id
      * @param int $n position (1-based)
      * @param string $heading
-     * @param string $bodyhtml
-     * @return string
+     * @param string $body plain text
+     * @param string|null $imageurl
+     * @return array
      */
-    protected static function card(string $id, int $n, string $heading, string $bodyhtml): string {
+    protected static function card(string $id, int $n, string $heading, string $body, ?string $imageurl): array {
         $icon = ['tempting' => 'signpost', 'principle' => 'bulb', 'example' => 'globe', 'hook' => 'brain'][$id] ?? 'bulb';
-        return \html_writer::tag(
-            'section',
-            \html_writer::div(
-                \html_writer::span(self::icon($icon), 'aiqr-lesson-icon') .
-                \html_writer::tag('h3', s($heading), ['class' => 'aiqr-lesson-heading']) .
-                \html_writer::span($n, 'aiqr-lesson-step', ['aria-hidden' => 'true']),
-                'aiqr-lesson-head'
-            ) . $bodyhtml,
-            ['class' => 'aiqr-lesson-card aiqr-lesson-' . $id, 'tabindex' => '0']
-        );
+        $lines = [];
+        foreach (preg_split('/\R/u', $body) as $i => $line) {
+            $lines[] = ['text' => $line, 'br' => $i > 0];
+        }
+        return [
+            'id' => $id,
+            'n' => $n,
+            'icon' => self::icon($icon),
+            'heading' => $heading,
+            'lines' => $lines,
+            'image' => $imageurl,
+        ];
     }
 
     /**

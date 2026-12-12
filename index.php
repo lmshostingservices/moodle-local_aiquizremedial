@@ -132,40 +132,25 @@ $modules = $DB->get_records_sql($sql, $params);
 
 $summary = helper::learner_summary((int) $USER->id, $courseid, $quizid, $attemptid, $kcid);
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading($pageheading, 2);
-
 // Simple learner filters.
 $mycourses = $DB->get_records_sql_menu("SELECT DISTINCT co.id, co.fullname
                                           FROM {local_aiquizremedial_job} j
                                           JOIN {course} co ON co.id = j.courseid
                                          WHERE j.userid = :userid AND j.status = 'ready' AND j.questionid IS NOT NULL
                                       ORDER BY co.fullname", ['userid' => $USER->id]);
-echo html_writer::start_tag(
-    'form',
-    ['method' => 'get', 'action' => (new moodle_url('/local/aiquizremedial/index.php'))->out(false),
-    'class' => 'aiqr-learner-filters']
-);
-if ($mine) {
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'mine', 'value' => 1]);
-}
-if (count($mycourses) > 1 || !$courseid) {
-    $copts = [0 => get_string('filter_anycourse', 'local_aiquizremedial')];
-    foreach ($mycourses as $id => $name) {
-        $copts[$id] = format_string($name);
-    }
-    echo html_writer::label(get_string('course'), 'aiqr-l-course', true, ['class' => 'sr-only visually-hidden']);
-    echo html_writer::select(
-        $copts,
-        'courseid',
-        $courseid,
-        false,
-        ['id' => 'aiqr-l-course',
-        'class' => 'form-select custom-select',
-        'onchange' => 'this.form.submit()']
-    );
-} else {
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 'value' => $courseid]);
+$data = [
+    'heading' => $pageheading,
+    'action' => (new moodle_url('/local/aiquizremedial/index.php'))->out(false),
+    'mine' => (bool) $mine,
+    'coursemenu' => count($mycourses) > 1 || !$courseid,
+    'courseid' => $courseid,
+    'courses' => [['value' => 0, 'name' => get_string('filter_anycourse', 'local_aiquizremedial'), 'selected' => !$courseid]],
+    'statuses' => [],
+    'showallurl' => ($attemptid || $quizid || $kcid || $status !== '')
+        ? (new moodle_url('/local/aiquizremedial/index.php', array_filter(['courseid' => $courseid])))->out(false) : null,
+];
+foreach ($mycourses as $id => $name) {
+    $data['courses'][] = ['value' => (int) $id, 'name' => format_string($name), 'selected' => (int) $id === $courseid];
 }
 $sopts = [
     '' => get_string('filter_anystatus', 'local_aiquizremedial'),
@@ -174,123 +159,54 @@ $sopts = [
     'inprogress' => get_string('state_inprogress', 'local_aiquizremedial'),
     'complete' => get_string('state_complete', 'local_aiquizremedial'),
 ];
-echo html_writer::label(
-    get_string('status_label', 'local_aiquizremedial'),
-    'aiqr-l-status',
-    true,
-    ['class' => 'sr-only visually-hidden']
-);
-echo html_writer::select(
-    $sopts,
-    'status',
-    $status,
-    false,
-    ['id' => 'aiqr-l-status', 'class' => 'form-select custom-select',
-    'onchange' => 'this.form.submit()']
-);
-echo html_writer::tag(
-    'noscript',
-    html_writer::tag(
-        'button',
-        get_string('filter_apply', 'local_aiquizremedial'),
-        ['type' => 'submit', 'class' => 'btn btn-secondary']
-    )
-);
-if ($attemptid || $quizid || $kcid || $status !== '') {
-    echo html_writer::link(
-        new moodle_url('/local/aiquizremedial/index.php', array_filter(['courseid' => $courseid])),
-        get_string('filter_showall', 'local_aiquizremedial'),
-        ['class' => 'btn btn-link']
-    );
+foreach ($sopts as $value => $name) {
+    $data['statuses'][] = ['value' => $value, 'name' => $name, 'selected' => $value === $status];
 }
-echo html_writer::end_tag('form');
 
 // Progress summary + "being prepared" notice.
+$data['progress'] = null;
 if ($summary->ready > 0) {
-    $pct = (int) round($summary->complete * 100 / $summary->ready);
-    echo html_writer::div(
-        html_writer::div(get_string('learner_progress', 'local_aiquizremedial', $summary), 'aiqr-learner-progress-text') .
-        html_writer::div(
-            html_writer::div('', 'aiqr-bar-fill', ['style' => 'width:' . $pct . '%']),
-            'aiqr-bar aiqr-bar-lg',
-            ['role' => 'progressbar', 'aria-valuenow' => $pct, 'aria-valuemin' => 0, 'aria-valuemax' => 100]
-        ),
-        'aiqr-learner-progress'
-    );
+    $data['progress'] = [
+        'text' => get_string('learner_progress', 'local_aiquizremedial', $summary),
+        'pct' => (int) round($summary->complete * 100 / $summary->ready),
+    ];
 }
 $preparing = $summary->generating + $summary->pendingumbrellas;
-if ($preparing > 0) {
-    echo $OUTPUT->notification($summary->generating > 0
-        ? get_string('banner_preparing_message_n', 'local_aiquizremedial', $summary->generating)
-        : get_string('banner_preparing_message', 'local_aiquizremedial'), 'info', false);
-    $pollurl = new moodle_url(
-        '/local/aiquizremedial/ajax.php',
-        ['action' => 'summary', 'sesskey' => sesskey(),
-        'courseid' => $courseid,
-        'quizid' => $quizid,
-        'attemptid' => $attemptid,
-        'kcid' => $kcid]
-    );
-    echo html_writer::script('(function (){var n=' . (int) $summary->ready . ',t=0;function p(){if(++t>60)return;'
-        . 'fetch(' . json_encode($pollurl->out(false)) . ',{credentials:"same-origin"}).then(function (r){return r.json();})'
-        . '.then(function (d){if(d&&d.success&&(d.ready>n||(d.generating===0&&d.pendingumbrellas===0))){location.reload();}'
-        . 'else{setTimeout(p,15000);}}).catch(function (){setTimeout(p,30000);});}setTimeout(p,15000);})();');
-}
+$data['preparing'] = $preparing > 0 ? ($summary->generating > 0
+    ? get_string('banner_preparing_message_n', 'local_aiquizremedial', $summary->generating)
+    : get_string('banner_preparing_message', 'local_aiquizremedial')) : '';
 
 // Module cards.
-if (empty($modules)) {
-    if ($preparing === 0) {
-        echo html_writer::div(get_string('nomodules', 'local_aiquizremedial'), 'alert alert-info');
-    }
-} else {
-    echo html_writer::start_div('local-aiqr-modules');
-    foreach ($modules as $mod) {
-        $state = $mod->rstatus;
-        $badge = html_writer::span(
-            get_string('state_' . $state, 'local_aiquizremedial'),
-            'aiqr-status aiqr-status-' . $state
-        );
-        $activityname = $mod->sourcetype === 'knowledgecheck' ? (string) $mod->kcname : (string) $mod->quizname;
+$data['modules'] = [];
+foreach ($modules as $mod) {
+    $state = $mod->rstatus;
+    $activityname = $mod->sourcetype === 'knowledgecheck' ? (string) $mod->kcname : (string) $mod->quizname;
+    $data['modules'][] = [
+        'state' => $state,
+        'statename' => get_string('state_' . $state, 'local_aiquizremedial'),
+        'from' => $activityname !== '' ? get_string(
+            $mod->sourcetype === 'knowledgecheck' ? 'fromkc' : 'fromquiz',
+            'local_aiquizremedial',
+            format_string($activityname)
+        ) : '',
+        'coursename' => $courseid ? '' : format_string($mod->coursename),
+        'question' => !empty($mod->question_name)
+            ? get_string('question_label', 'local_aiquizremedial', format_string($mod->question_name)) : '',
+        'url' => (new moodle_url('/local/aiquizremedial/view.php', ['moduleid' => $mod->moduleid]))->out(false),
+        'complete' => $state === 'complete',
+    ];
+}
+$data['hasmodules'] = !empty($data['modules']);
+$data['nomodules'] = empty($modules) && $preparing === 0;
 
-        echo html_writer::start_div('card mb-3 aiqr-section-card aiqr-module-card aiqr-module-' . $state);
-        echo html_writer::start_div('card-body');
-        echo html_writer::tag(
-            'h5',
-            get_string('fixmodule_title', 'local_aiquizremedial') . ' ' . $badge,
-            ['class' => 'card-title']
-        );
-        if ($activityname !== '') {
-            echo html_writer::tag(
-                'p',
-                get_string(
-                    $mod->sourcetype === 'knowledgecheck' ? 'fromkc' : 'fromquiz',
-                    'local_aiquizremedial',
-                    format_string($activityname)
-                ),
-                ['class' => 'card-text text-muted mb-1']
-            );
-        }
-        if (!$courseid) {
-            echo html_writer::tag('p', s(format_string($mod->coursename)), ['class' => 'card-text text-muted small mb-1']);
-        }
-        if (!empty($mod->question_name)) {
-            echo html_writer::tag(
-                'p',
-                get_string('question_label', 'local_aiquizremedial', s(format_string($mod->question_name))),
-                ['class' => 'card-text text-muted small mb-2']
-            );
-        }
-        $label = $state === 'complete' ? get_string('reviewagain', 'local_aiquizremedial')
-            : get_string('viewmodule', 'local_aiquizremedial');
-        echo html_writer::link(
-            new moodle_url('/local/aiquizremedial/view.php', ['moduleid' => $mod->moduleid]),
-            $label,
-            ['class' => 'btn btn-sm ' . ($state === 'complete' ? 'btn-outline-primary' : 'btn-primary')]
-        );
-        echo html_writer::end_div();
-        echo html_writer::end_div();
-    }
-    echo html_writer::end_div();
+$PAGE->requires->js_call_amd('local_aiquizremedial/autosubmit', 'init', ['form.aiqr-learner-filters']);
+if ($preparing > 0) {
+    $PAGE->requires->js_call_amd('local_aiquizremedial/banner', 'watch', [
+        ['courseid' => $courseid, 'quizid' => $quizid, 'attemptid' => $attemptid, 'kcid' => $kcid],
+        (int) $summary->ready,
+    ]);
 }
 
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_aiquizremedial/module_list', $data);
 echo $OUTPUT->footer();

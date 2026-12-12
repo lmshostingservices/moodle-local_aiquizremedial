@@ -2446,3 +2446,11 @@ a.aiqr-teacher-btn.aiqr-teacher-btn-secondary:focus {
         margin-left: 0;
     }
 }
+
+.aiqr-quickcheck-prompt {
+    float: none;
+    width: auto;
+    margin-bottom: .75rem;
+    font-size: 1rem;
+    font-weight: 400;
+}
