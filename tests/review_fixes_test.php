@@ -16,6 +16,8 @@
 
 namespace local_aiquizremedial;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(helper::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(external\get_summary::class)]
 /**
  * Tests for the Marketplace review fixes in 1.7.0: group access, the status web service and
  * course backup / restore.
@@ -28,8 +30,6 @@ namespace local_aiquizremedial;
  * @covers     \backup_local_aiquizremedial_plugin
  * @covers     \restore_local_aiquizremedial_plugin
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(helper::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(external\get_summary::class)]
 final class review_fixes_test extends \advanced_testcase {
     /**
      * A course with a quiz, a one-question attempt by a learner and a ready revision module.
@@ -154,19 +154,33 @@ final class review_fixes_test extends \advanced_testcase {
         [$course, $learner, $quiz, $attempt] = $this->make_fixture();
         $CFG->backup_file_logger_level = \backup::LOG_NONE;
 
-        $bc = new \backup_controller(\backup::TYPE_1COURSE, $course->id, \backup::FORMAT_MOODLE,
-            \backup::INTERACTIVE_NO, \backup::MODE_GENERAL, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
         $bc->get_plan()->get_setting('users')->set_value(true);
         $bc->execute_plan();
         $file = $bc->get_results()['backup_destination'];
         $bc->destroy();
         $backupid = 'aiqr_' . random_string(8);
-        $file->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'),
-            make_backup_temp_directory($backupid));
+        $file->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory($backupid)
+        );
 
         $newcourseid = \restore_dbops::create_new_course('Restored', 'R1', $course->category);
-        $rc = new \restore_controller($backupid, $newcourseid, \backup::INTERACTIVE_NO, \backup::MODE_GENERAL,
-            $USER->id, \backup::TARGET_NEW_COURSE);
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
         $rc->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
         $rc->get_plan()->get_setting('users')->set_value(true);
         $this->assertTrue($rc->execute_precheck());
