@@ -64,7 +64,13 @@ final class review_fixes_test extends \advanced_testcase {
         quiz_attempt_save_started($quizobj, $quba, $attempt);
         $attemptobj = \mod_quiz\quiz_attempt::create($attempt->id);
         $attemptobj->process_submitted_actions($timenow, false, [1 => ['answer' => 0]]);
-        $attemptobj->process_finish($timenow, false);
+        if (method_exists($attemptobj, 'process_submit')) {
+            // Moodle 5.0+.
+            $attemptobj->process_submit($timenow, false);
+            $attemptobj->process_grade_submission($timenow);
+        } else {
+            $attemptobj->process_finish($timenow, false);
+        }
 
         $jobid = $DB->insert_record('local_aiquizremedial_job', (object) [
             'userid' => $learner->id, 'courseid' => $course->id, 'quizid' => $quiz->id, 'attemptid' => $attempt->id,
