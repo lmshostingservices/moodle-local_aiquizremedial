@@ -188,7 +188,11 @@ class media {
         }
         $fields += [
             'image_status'      => $status,
-            'image_error'       => substr((string) ($result['error'] ?? 'Unknown error'), 0, 500),
+            'image_error'       => substr(
+                (string) ($result['error'] ?? get_string('error_unknown', 'local_aiquizremedial')),
+                0,
+                500
+            ),
             'image_nextattempt' => $status === 'retry' ? $now + self::BACKOFF * (2 ** max(0, $attempts - 1)) : 0,
         ];
         return $fields;

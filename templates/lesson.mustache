@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/lesson
+
+    Tutor lesson: answer strip, up to four cards, takeaway and (teachers only) tutor note.
+
+    Context variables required for this template:
+    * answerstrip - short answer line, may be empty
+    * checkicon - decorative SVG icon
+    * single - one card only
+    * cards - list of cards: id, n, icon, heading, lines (text, br), image
+    * takeaway - one-line takeaway, may be empty
+    * tutornote - misconception note shown to teachers, may be empty
+
+    Example context (json):
+    {
+        "answerstrip": "Isolate the conveyor before you clear a jam.",
+        "checkicon": "",
+        "single": false,
+        "cards": [
+            {"id": "principle", "n": 1, "icon": "", "heading": "The key idea",
+             "lines": [{"text": "Energy must be isolated first.", "br": false}], "image": null}
+        ],
+        "takeaway": "Isolate, lock, then clear.",
+        "tutornote": ""
+    }
+}}
+{{#answerstrip}}
+<div class="aiqr-answer-strip"><span class="aiqr-answer-strip-icon">{{{checkicon}}}</span><span class="aiqr-answer-strip-text">{{answerstrip}}</span></div>
+{{/answerstrip}}
+<div class="aiqr-lesson-grid{{#single}} aiqr-lesson-grid-single{{/single}}">
+    {{#cards}}
+    <section class="aiqr-lesson-card aiqr-lesson-{{id}}" tabindex="0">
+        <div class="aiqr-lesson-head">
+            <span class="aiqr-lesson-icon">{{{icon}}}</span>
+            <h3 class="aiqr-lesson-heading">{{heading}}</h3>
+            <span class="aiqr-lesson-step" aria-hidden="true">{{n}}</span>
+        </div>
+        <p class="aiqr-lesson-body">{{#lines}}{{#br}}<br>{{/br}}{{text}}{{/lines}}</p>
+        {{#image}}
+        <figure class="aiqr-lesson-figure">
+            <a href="{{image}}" target="_blank" rel="noopener" title="{{#str}} image_open, local_aiquizremedial {{/str}}">
+                <img src="{{image}}" alt="{{#str}} explain_image_alt, local_aiquizremedial {{/str}}" class="aiqr-lesson-image" loading="lazy">
+            </a>
+        </figure>
+        {{/image}}
+    </section>
+    {{/cards}}
+</div>
+{{#takeaway}}
+<div class="aiqr-takeaway"><span class="aiqr-takeaway-label">{{#str}} takeaway_label, local_aiquizremedial {{/str}}</span><span class="aiqr-takeaway-text">{{takeaway}}</span></div>
+{{/takeaway}}
+{{#tutornote}}
+<div class="aiqr-tutor-note"><strong>{{#str}} tutornote, local_aiquizremedial {{/str}} </strong>{{tutornote}}</div>
+{{/tutornote}}

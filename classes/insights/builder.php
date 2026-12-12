@@ -82,10 +82,11 @@ class builder {
      *
      * @param int $budget seconds for ingest
      * @param int $courseid 0 = all courses
+     * @param bool $full read the course's whole history window (after a course restore)
      */
-    public function run(int $budget = 900, int $courseid = 0): void {
-        $this->ingest_quiz($budget, $courseid);
-        $this->ingest_kc($courseid);
+    public function run(int $budget = 900, int $courseid = 0, bool $full = false): void {
+        $this->ingest_quiz($budget, $courseid, $full && $courseid > 0);
+        $this->ingest_kc($courseid, $full && $courseid > 0);
         $this->compute_stats($courseid);
     }
 
@@ -146,14 +147,15 @@ class builder {
      *
      * @param int $budget seconds
      * @param int $courseid
+     * @param bool $full ignore the high-water mark and read the whole history window (one course only)
      * @return int attempts processed
      */
-    public function ingest_quiz(int $budget, int $courseid = 0): int {
+    public function ingest_quiz(int $budget, int $courseid = 0, bool $full = false): int {
         global $DB, $CFG;
         require_once($CFG->libdir . '/questionlib.php');
         require_once($CFG->dirroot . '/question/engine/lib.php');
 
-        $since = (int) get_config('local_aiquizremedial', 'insights_quiz_since');
+        $since = $full ? 0 : (int) get_config('local_aiquizremedial', 'insights_quiz_since');
         if (!$since) {
             $since = time() - self::history_days() * DAYSECS;
         }
@@ -327,9 +329,10 @@ class builder {
      * Ingest completed AI Knowledge Check attempts (if that plugin is installed).
      *
      * @param int $courseid
+     * @param bool $full read every attempt of the course (after a course restore)
      * @return int attempts processed
      */
-    public function ingest_kc(int $courseid = 0): int {
+    public function ingest_kc(int $courseid = 0, bool $full = false): int {
         global $DB;
         if (!helper::kc_installed()) {
             return 0;
@@ -346,7 +349,7 @@ class builder {
         $qkccol = isset($qcols['aiknowledgecheckid']) ? 'aiknowledgecheckid' : 'kcid';
         $kccols = $DB->get_columns('aiknowledgecheck');
 
-        $since = (int) get_config('local_aiquizremedial', 'insights_kc_since');
+        $since = $full ? 0 : (int) get_config('local_aiquizremedial', 'insights_kc_since');
         $where = [];
         $params = [];
         if ($hasstatus) {

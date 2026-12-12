@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/banner
+
+    Learner banner on quiz, Knowledge Check and course pages.
+
+    Context variables required for this template:
+    * id - element id
+    * variant - pending, preparing or complete
+    * preparing - true while modules are being made
+    * heading - heading text
+    * message - message text
+    * showbutton - show the link button
+    * url - link to the learner's modules
+    * button - button text
+
+    Example context (json):
+    {
+        "id": "aiqr-review-banner",
+        "variant": "pending",
+        "preparing": false,
+        "heading": "Revision modules are ready",
+        "message": "You have 2 revision modules to complete.",
+        "showbutton": true,
+        "url": "https://example.com/local/aiquizremedial/index.php",
+        "button": "Start revision"
+    }
+}}
+<div class="aiqr-banner aiqr-banner-{{variant}}" id="{{id}}" role="status" aria-live="polite">
+    <div class="aiqr-banner-icon">
+        {{#preparing}}{{> local_aiquizremedial/icon_spinner }}{{/preparing}}
+        {{^preparing}}{{> local_aiquizremedial/icon_bulb }}{{/preparing}}
+    </div>
+    <div class="aiqr-banner-body">
+        <div class="aiqr-banner-heading">{{heading}}</div>
+        <div class="aiqr-banner-message">{{message}}</div>
+    </div>
+    {{#showbutton}}
+    <a href="{{url}}" class="aiqr-banner-btn">{{> local_aiquizremedial/icon_bolt }}{{button}}</a>
+    {{/showbutton}}
+</div>

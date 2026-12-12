@@ -189,7 +189,7 @@ class presenter {
      * @return string
      */
     public static function qlabel(int $slot): string {
-        return $slot > 0 ? 'Q' . $slot : 'Q?';
+        return get_string('slotlabel', 'local_aiquizremedial', $slot > 0 ? (string) $slot : '?');
     }
 
     /**

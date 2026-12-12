@@ -205,4 +205,52 @@ class helper {
         });
         return array_values(array_intersect(array_unique($codes), $supported));
     }
+
+    /**
+     * May the current user see this learner's revision modules and answers?
+     *
+     * The learner always may. Anyone else needs local/aiquizremedial:viewall in the course and,
+     * when the course or the quiz / Knowledge Check uses separate groups, either
+     * moodle/site:accessallgroups or a group shared with the learner (v1.7.0, the same rule as
+     * the teacher report).
+     *
+     * @param \stdClass $job local_aiquizremedial_job row
+     * @param int|null $viewerid defaults to the current user
+     * @return bool
+     */
+    public static function can_view_job(\stdClass $job, ?int $viewerid = null): bool {
+        global $USER, $DB;
+        $viewerid = $viewerid ?? (int) $USER->id;
+        if ((int) $job->userid === $viewerid) {
+            return true;
+        }
+        $context = \context_course::instance((int) $job->courseid);
+        if (!has_capability('local/aiquizremedial:viewall', $context, $viewerid)) {
+            return false;
+        }
+        if (has_capability('moodle/site:accessallgroups', $context, $viewerid)) {
+            return true;
+        }
+        $course = get_course((int) $job->courseid);
+        $separate = (int) $course->groupmode === SEPARATEGROUPS;
+        if (!$separate) {
+            $modname = ($job->sourcetype ?? 'quiz') === 'knowledgecheck' ? 'aiknowledgecheck' : 'quiz';
+            $instance = $modname === 'quiz' ? (int) $job->quizid : (int) $job->kcid;
+            if ($instance && $DB->get_manager()->table_exists($modname)) {
+                $cm = get_coursemodule_from_instance($modname, $instance, $course->id);
+                if ($cm) {
+                    $separate = (int) groups_get_activity_groupmode($cm, $course) === SEPARATEGROUPS;
+                }
+            }
+        }
+        if (!$separate) {
+            return true;
+        }
+        foreach (groups_get_all_groups($course->id, $viewerid) as $group) {
+            if (groups_is_member($group->id, (int) $job->userid)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

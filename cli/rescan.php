@@ -37,14 +37,7 @@ require_once($CFG->libdir . '/clilib.php');
     ['h' => 'help']
 );
 if ($options['help'] || $unrecognised) {
-    echo "Re-scan finished quiz attempts for wrong answers that have no revision module.
-
-Options:
-  --days=N        Look at attempts finished in the last N days (default 7)
-  --courseid=N    Limit to one course
-  --execute       Actually queue the attempts (default is a dry run)
-  -h, --help      Show this help
-";
+    echo get_string('cli_help', 'local_aiquizremedial') . "\n";
     exit(0);
 }
 
@@ -53,8 +46,8 @@ $processor = new \local_aiquizremedial\job_processor(function (string $line) {
     cli_writeln($line);
 });
 [$checked, $reopened, $wrong] = $processor->rescan($since, (int) $options['courseid'], !$options['execute']);
-cli_writeln("Attempts checked: {$checked}");
-cli_writeln("Attempts with missing modules: {$reopened} ({$wrong} question(s))");
+cli_writeln(get_string('cli_checked', 'local_aiquizremedial', $checked));
+cli_writeln(get_string('cli_missing', 'local_aiquizremedial', (object) ['attempts' => $reopened, 'questions' => $wrong]));
 cli_writeln($options['execute']
-    ? 'Queued. The scheduled task will generate the modules on its next run.'
-    : 'Dry run only — re-run with --execute to queue them.');
+    ? get_string('cli_queued', 'local_aiquizremedial')
+    : get_string('cli_dryrun', 'local_aiquizremedial'));

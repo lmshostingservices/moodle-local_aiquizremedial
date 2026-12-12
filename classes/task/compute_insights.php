@@ -45,12 +45,13 @@ class compute_insights extends \core\task\scheduled_task {
      * Full pipeline for one course (or all).
      *
      * @param int $courseid 0 = all courses
+     * @param bool $full read the course's whole history window (after a course restore)
      */
-    public static function run_for(int $courseid): void {
+    public static function run_for(int $courseid, bool $full = false): void {
         \core_php_time_limit::raise(3600);
         raise_memory_limit(MEMORY_EXTRA);
         $builder = new \local_aiquizremedial\insights\builder();
-        $builder->run($courseid ? 600 : 1800, $courseid);
+        $builder->run($courseid ? 600 : 1800, $courseid, $full);
         $actions = new \local_aiquizremedial\insights\actions();
         $actions->sync(\local_aiquizremedial\insights\rules::evaluate($courseid), $courseid);
         $actions->measure_impact();

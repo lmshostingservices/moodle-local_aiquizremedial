@@ -17,6 +17,12 @@
 /**
  * Version metadata for AI Quiz Remedial Learning.
  *
+ * v1.7.0: MARKETPLACE REVIEW FIXES (MMRT-364). ajax.php removed (it did not reject a wrong sesskey);
+ *   the banner status check is the web service local_aiquizremedial_get_summary. Course backup and
+ *   restore of revision modules. Pages, banners and lessons rendered with Mustache templates and
+ *   AMD modules. Separate groups applied when a teacher opens one revision module. Hard-coded
+ *   text moved to language strings. README: account, credits and data sent. Requires Moodle 4.2.
+ *   version.php -> 2026121200.
  * v1.6.1: CODE-QUALITY RELEASE. Passes Moodle's plugin checks (coding style, documentation
  *   comments, stylesheet). The plugin's database tables are renamed from local_aiqr_* to
  *   local_aiquizremedial_* (Moodle requires the plugin name as the table prefix); the upgrade
@@ -336,7 +342,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_aiquizremedial';
-$plugin->version   = 2026120700;
-$plugin->requires  = 2022041900; // Moodle 4.0.
+$plugin->version   = 2026121200;
+$plugin->requires  = 2023042400; // Moodle 4.2.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.6.1';
+$plugin->release   = '1.7.0';

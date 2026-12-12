@@ -119,7 +119,7 @@ class job_processor {
                 'id'           => $job->id,
                 'status'       => $retries >= helper::MAX_RETRIES ? 'failed' : 'queued',
                 'retries'      => $retries,
-                'errormsg'     => 'Generation did not finish (cron run stopped).',
+                'errormsg'     => get_string('error_cronstopped', 'local_aiquizremedial'),
                 'timemodified' => time(),
             ]);
         }
@@ -196,7 +196,7 @@ class job_processor {
                 if ($result === null) {
                     // Attempt not graded yet — try again on the next run (or close if too old).
                     if ((int) $job->timecreated < time() - self::UMBRELLA_MAX_AGE) {
-                        $this->close($job, 'failed', 'Attempt was never graded.');
+                        $this->close($job, 'failed', get_string('error_nevergraded', 'local_aiquizremedial'));
                     } else {
                         $DB->update_record('local_aiquizremedial_job', (object) [
                             'id' => $job->id, 'status' => 'pending', 'timemodified' => time(),
@@ -295,7 +295,7 @@ class job_processor {
 
         $attempt = $DB->get_record('quiz_attempts', ['id' => $job->attemptid]);
         if (!$attempt) {
-            throw new \moodle_exception('error', 'moodle', '', null, 'Quiz attempt ' . $job->attemptid . ' no longer exists.');
+            throw new \moodle_exception('error_attemptmissing', 'local_aiquizremedial', '', (int) $job->attemptid);
         }
         if ($attempt->state === 'abandoned') {
             return 0;
@@ -589,11 +589,10 @@ class job_processor {
             }
         }
         throw new \moodle_exception(
-            'error',
-            'moodle',
+            'error_questionmissing',
+            'local_aiquizremedial',
             '',
-            null,
-            'Question ' . $job->questionid . ' not found in attempt ' . $job->attemptid
+            (object) ['question' => (int) $job->questionid, 'attempt' => (int) $job->attemptid]
         );
     }
 

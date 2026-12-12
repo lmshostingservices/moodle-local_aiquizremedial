@@ -30,7 +30,7 @@ use local_aiquizremedial\helper;
  *                        get the "View Remedial Learnings" button);
  *  - course page       → banner when there are unfinished modules in the course;
  *  - while modules are still being generated a "being prepared" banner is shown which
- *    polls ajax.php and reloads itself when the modules are ready.
+ *    asks the local_aiquizremedial_get_summary web service and reloads itself when the modules are ready.
  * The same HTML is produced by the legacy lib.php callback for Moodle 4.0–4.3, where the
  * hook API does not exist.
  *
@@ -201,7 +201,7 @@ class before_footer {
      * @return string
      */
     protected static function teacher_button(int $quizid, int $courseid, int $kcid = 0): string {
-        global $DB;
+        global $DB, $OUTPUT, $PAGE;
         if ($kcid) {
             $where = "j.kcid = :id AND j.sourcetype = 'knowledgecheck'";
             $id = $kcid;
@@ -218,32 +218,17 @@ class before_footer {
               WHERE $where AND j.status = 'ready'",
             ['id' => $id]
         );
-        $url = new \moodle_url('/local/aiquizremedial/report.php', ['courseid' => $courseid, 'activity[0]' => $activity]);
-        $badge = $count > 0 ? \html_writer::span($count, 'aiqr-teacher-btn-badge') : '';
-        $html = \html_writer::start_div('aiqr-teacher-quiz-btn', ['id' => 'aiqr-teacher-quiz-btn']);
-        $html .= \html_writer::link(
-            $url,
-            self::icon_pencil() . s(get_string('viewremediallearnings', 'local_aiquizremedial')) . $badge,
-            ['class' => 'aiqr-teacher-btn']
-        );
-        // Version 1.5.0: jump straight to this activity's insights.
-        $html .= \html_writer::link(
-            new \moodle_url('/local/aiquizremedial/insights.php', ['courseid' => $courseid, 'activity[0]' => $activity]),
-            s(get_string('quizinsights', 'local_aiquizremedial')),
-            ['class' => 'aiqr-teacher-btn aiqr-teacher-btn-secondary']
-        );
-        if ($count === 0) {
-            $html .= \html_writer::span(get_string('noremedialforquiz', 'local_aiquizremedial'), 'aiqr-muted');
-        }
-        $html .= \html_writer::end_div();
-        $html .= '<script>
-(function (){
-    var btn = document.getElementById("aiqr-teacher-quiz-btn");
-    if (!btn) { return; }
-    var main = document.querySelector("#region-main [role=main]") || document.querySelector("#region-main");
-    if (main) { main.insertBefore(btn, main.firstChild); }
-})();
-</script>';
+        $html = $OUTPUT->render_from_template('local_aiquizremedial/teacher_buttons', [
+            'reporturl' => (new \moodle_url('/local/aiquizremedial/report.php', [
+                'courseid' => $courseid, 'activity[0]' => $activity,
+            ]))->out(false),
+            'count' => $count,
+            // Version 1.5.0: jump straight to this activity's insights.
+            'insightsurl' => (new \moodle_url('/local/aiquizremedial/insights.php', [
+                'courseid' => $courseid, 'activity[0]' => $activity,
+            ]))->out(false),
+        ]);
+        $PAGE->requires->js_call_amd('local_aiquizremedial/banner', 'init', ['aiqr-teacher-quiz-btn', false, null, 0]);
         return $html;
     }
 
@@ -253,10 +238,11 @@ class before_footer {
      * @param \stdClass $summary from helper::learner_summary()
      * @param \moodle_url $url link to the learner's module list
      * @param string $scope 'quiz' or 'course'
-     * @param array $pollparams parameters for the ajax status poll
+     * @param array $pollparams parameters for the status web service
      * @return string
      */
     protected static function learner_banner(\stdClass $summary, \moodle_url $url, string $scope, array $pollparams): string {
+        global $OUTPUT, $PAGE;
         $preparing = $summary->generating + $summary->pendingumbrellas;
 
         if ($summary->outstanding > 0) {
@@ -284,97 +270,26 @@ class before_footer {
         }
 
         $id = 'aiqr-review-banner';
-        $html = \html_writer::start_div('aiqr-banner aiqr-banner-' . $variant, [
-            'id' => $id, 'role' => 'status', 'aria-live' => 'polite',
+        $html = $OUTPUT->render_from_template('local_aiquizremedial/banner', [
+            'id' => $id,
+            'variant' => $variant,
+            'preparing' => $variant === 'preparing',
+            'heading' => $heading,
+            'message' => $message,
+            'showbutton' => $variant !== 'preparing' || $summary->ready > 0,
+            'url' => $url->out(false),
+            'button' => $btn,
         ]);
-        $html .= \html_writer::div($variant === 'preparing' ? self::icon_spinner() : self::icon_bulb(), 'aiqr-banner-icon');
-        $html .= \html_writer::start_div('aiqr-banner-body');
-        $html .= \html_writer::div(s($heading), 'aiqr-banner-heading');
-        $html .= \html_writer::div(s($message), 'aiqr-banner-message');
-        $html .= \html_writer::end_div();
-        if ($variant !== 'preparing' || $summary->ready > 0) {
-            $html .= \html_writer::link($url, self::icon_bolt() . s($btn), ['class' => 'aiqr-banner-btn']);
-        }
-        $html .= \html_writer::end_div();
-
-        // Place the banner near the top of the main region instead of the footer.
-        $js = '(function () {
-    var banner = document.getElementById("' . $id . '");
-    if (!banner) { return; }
-    var info = document.querySelector("#region-main .quizreviewsummary, #region-main .quizattemptsummary, #region-main .quizinfo");
-    if (info && info.parentNode) {
-        info.parentNode.insertBefore(banner, info.nextSibling);
-    } else {
-        var main = document.querySelector("#region-main [role=main], #region-main .card-body, #region-main");
-        if (main) { main.insertBefore(banner, main.firstChild); }
-    }';
-
+        // Place the banner near the top of the main region; while modules are being made,
+        // ask the server every 15s (for up to 15 minutes) and reload once more are ready.
+        $pollargs = null;
         if ($preparing > 0) {
-            // Poll every 15s for up to 15 minutes; reload once more modules are ready.
-            $pollurl = new \moodle_url('/local/aiquizremedial/ajax.php', array_merge($pollparams, [
-                'action' => 'summary', 'sesskey' => sesskey(),
-            ]));
-            $js .= '
-    var readyNow = ' . (int) $summary->ready . ', tries = 0;
-    var poll = function () {
-        if (++tries > 60) { return; }
-        fetch(' . json_encode($pollurl->out(false)) . ', {credentials: "same-origin"})
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (d && d.success && (d.ready > readyNow || (d.generating === 0 && d.pendingumbrellas === 0))) {
-                    window.location.reload();
-                } else {
-                    setTimeout(poll, 15000);
-                }
-            })
-            .catch(function () { setTimeout(poll, 30000); });
-    };
-    setTimeout(poll, 15000);';
+            $pollargs = [];
+            foreach (['courseid', 'quizid', 'attemptid', 'kcid'] as $key) {
+                $pollargs[$key] = (int) ($pollparams[$key] ?? 0);
+            }
         }
-        $js .= '
-})();';
-        return $html . \html_writer::script($js);
-    }
-
-    /**
-     * Inline SVG icon.
-     * @return string
-     */
-    protected static function icon_bulb(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22" '
-            . 'aria-hidden="true">'
-            . '<path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707'
-            . 'm2.828 9.9a5 5 0 117.072 0'
-            . 'l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>';
-    }
-
-    /**
-     * Inline SVG icon.
-     * @return string
-     */
-    protected static function icon_spinner(): string {
-        return '<svg class="aiqr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" '
-            . 'width="22" height="22" '
-            . 'aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
-    }
-
-    /**
-     * Inline SVG icon.
-     * @return string
-     */
-    protected static function icon_bolt(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" '
-            . 'aria-hidden="true">'
-            . '<path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>';
-    }
-
-    /**
-     * Inline SVG icon.
-     * @return string
-     */
-    protected static function icon_pencil(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" '
-            . 'aria-hidden="true">'
-            . '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+        $PAGE->requires->js_call_amd('local_aiquizremedial/banner', 'init', [$id, true, $pollargs, (int) $summary->ready]);
+        return $html;
     }
 }

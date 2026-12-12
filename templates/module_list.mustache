@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aiquizremedial/module_list
+
+    The learner's list of revision modules, with simple filters and progress.
+
+    Context variables required for this template:
+    * heading - page heading
+    * action - filter form URL
+    * mine - keep the "mine" flag
+    * coursemenu - show the course menu
+    * courseid - current course id
+    * courses, statuses - menu options: value, name, selected
+    * showallurl - "Show all" link, may be null
+    * progress - text, pct (optional)
+    * preparing - "being prepared" message, may be empty
+    * hasmodules, modules - state, statename, from, coursename, question, url, complete
+    * nomodules - show the empty message
+
+    Example context (json):
+    {
+        "heading": "My revision modules",
+        "action": "https://example.com/local/aiquizremedial/index.php",
+        "mine": false,
+        "coursemenu": false,
+        "courseid": 2,
+        "courses": [],
+        "statuses": [{"value": "", "name": "Any status", "selected": true}],
+        "showallurl": null,
+        "progress": {"text": "1 of 2 complete", "pct": 50},
+        "preparing": "",
+        "hasmodules": true,
+        "modules": [{"state": "notstarted", "statename": "Not started", "from": "From quiz: Safety",
+            "coursename": "", "question": "Question: Q1", "url": "https://example.com/local/aiquizremedial/view.php?moduleid=1",
+            "complete": false}],
+        "nomodules": false
+    }
+}}
+<h2>{{heading}}</h2>
+<form method="get" action="{{action}}" class="aiqr-learner-filters">
+    {{#mine}}<input type="hidden" name="mine" value="1">{{/mine}}
+    {{#coursemenu}}
+    <label for="aiqr-l-course" class="sr-only visually-hidden">{{#str}} course {{/str}}</label>
+    <select id="aiqr-l-course" name="courseid" class="form-select custom-select">
+        {{#courses}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{{name}}}</option>{{/courses}}
+    </select>
+    {{/coursemenu}}
+    {{^coursemenu}}<input type="hidden" name="courseid" value="{{courseid}}">{{/coursemenu}}
+    <label for="aiqr-l-status" class="sr-only visually-hidden">{{#str}} status_label, local_aiquizremedial {{/str}}</label>
+    <select id="aiqr-l-status" name="status" class="form-select custom-select">
+        {{#statuses}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/statuses}}
+    </select>
+    <noscript><button type="submit" class="btn btn-secondary">{{#str}} filter_apply, local_aiquizremedial {{/str}}</button></noscript>
+    {{#showallurl}}<a href="{{showallurl}}" class="btn btn-link">{{#str}} filter_showall, local_aiquizremedial {{/str}}</a>{{/showallurl}}
+</form>
+
+{{#progress}}
+<div class="aiqr-learner-progress">
+    <div class="aiqr-learner-progress-text">{{text}}</div>
+    <div class="aiqr-bar aiqr-bar-lg" role="progressbar" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100">
+        <div class="aiqr-bar-fill" style="width: {{pct}}%"></div>
+    </div>
+</div>
+{{/progress}}
+
+{{#preparing}}<div class="alert alert-info" role="status">{{preparing}}</div>{{/preparing}}
+
+{{#nomodules}}<div class="alert alert-info">{{#str}} nomodules, local_aiquizremedial {{/str}}</div>{{/nomodules}}
+
+{{#hasmodules}}
+<div class="local-aiqr-modules">
+    {{#modules}}
+    <div class="card mb-3 aiqr-section-card aiqr-module-card aiqr-module-{{state}}">
+        <div class="card-body">
+            <h5 class="card-title">{{#str}} fixmodule_title, local_aiquizremedial {{/str}} <span class="aiqr-status aiqr-status-{{state}}">{{statename}}</span></h5>
+            {{#from}}<p class="card-text text-muted mb-1">{{{from}}}</p>{{/from}}
+            {{#coursename}}<p class="card-text text-muted small mb-1">{{{coursename}}}</p>{{/coursename}}
+            {{#question}}<p class="card-text text-muted small mb-2">{{{question}}}</p>{{/question}}
+            {{#complete}}<a href="{{url}}" class="btn btn-sm btn-outline-primary">{{#str}} reviewagain, local_aiquizremedial {{/str}}</a>{{/complete}}
+            {{^complete}}<a href="{{url}}" class="btn btn-sm btn-primary">{{#str}} viewmodule, local_aiquizremedial {{/str}}</a>{{/complete}}
+        </div>
+    </div>
+    {{/modules}}
+</div>
+{{/hasmodules}}

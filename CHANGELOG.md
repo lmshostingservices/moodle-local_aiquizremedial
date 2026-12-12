@@ -2,6 +2,25 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 1.7.0 - 2026-12-12
+
+Fixes from the Moodle Marketplace review (MMRT-364). Nothing to do after upgrading; no change to prices, credits or settings.
+
+### Security
+- `ajax.php` is removed. It checked the session key but did not stop when the key was wrong. The "being prepared" banner now asks Moodle's web service `local_aiquizremedial_get_summary`, which checks the session key and login on every call. The quick check form already required a valid session key; it now also refuses answers from anyone other than the learner who owns the module.
+
+### Fixed
+- Separate groups: a teacher without "Access all groups" can only open the revision module (and answers) of learners who share a group with them, when the course or the quiz / Knowledge Check uses separate groups. This is the same rule as the teacher report.
+- Text that was written into the code (the answer reveal sentence, the settings status box, error messages, the command-line rescan output and the Insights export column) now comes from the language pack and can be translated.
+
+### Added
+- Course backup and restore: backups with user data include learners' finished revision modules and progress, linked to the restored quizzes, Knowledge Checks and attempts on restore. Quiz Insights is rebuilt for the restored course.
+- README: what the plugin needs (LMS Labs account and credits, or your own AI), what each module costs and what data is sent.
+
+### Changed
+- The revision module page, the quick check result page, the learner's module list, the quiz and course banners, the teacher buttons and the tutor lesson are rendered with Mustache templates. Page JavaScript (language picker, voiceover auto-play, banner placement and status check, filter menus, Insights tooltips) moved to AMD modules.
+- Requires Moodle 4.2 or later (tested on 4.4 to 5.3).
+
 ## 1.6.1 - 2026-12-07
 
 Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet). No changes to features or settings.
